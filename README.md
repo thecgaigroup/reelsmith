@@ -21,6 +21,7 @@ Every example was rendered end to end on Linux before packaging.
 | **Educational explainers with charts and timelines** — Signal Shorts format explainers with visual data, maps, and timelines | See references/explainer-format-signal-shorts.md |
 | **Vertical clips from long-form video** — Extract face-tracked highlight moments from talking-head content for Reels, Shorts, TikTok | See references/clipping.md |
 | **Client sizzle reels and awards cuts** — Production-quality cuts from real footage with beat-synced kinetic type | See references/client-sizzle.md |
+| **CapCut-style beat-cut recaps (option)** — Fast 9:16 cuts from phone clips and photos on one steady track, no text or VO | See references/capcut-style.md |
 
 Everything works free and offline. Optional API keys add features: a **Pexels** key unlocks high-quality stock photos and videos. Run `python3 scripts/capabilities.py` to see what's available.
 
