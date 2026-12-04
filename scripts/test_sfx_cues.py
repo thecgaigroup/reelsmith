@@ -83,3 +83,60 @@ def test_motion_and_cut_strength_follow_cfr_picture_time(tmp_path):
     scenes.write_text("Timecode List:,00:00:01.990\n")
     events = cue_events(clip, 9, 30, scenes)
     assert events["cuts"][0][1] > 200
+
+
+def test_duck_for_dialogue():
+    """Test dialogue ducking function adapted from ReelCue."""
+    import numpy as np
+    from sfx_cues import duck_for_dialogue, SR
+    
+    # Create 2 seconds of test audio
+    duration = 2.0
+    music = np.ones((int(duration * SR), 2), dtype=np.float64)
+    
+    # Speech from 0.5s to 1.5s
+    speech_segments = [{"start": 0.5, "end": 1.5}]
+    
+    ducked = duck_for_dialogue(music, speech_segments, sr=SR, duck_db=-6.0)
+    
+    # Check that audio is ducked during speech window (with pre/post margins)
+    # At 1.0s (middle of speech), should be ducked
+    mid_idx = int(1.0 * SR)
+    mid_gain = np.mean(ducked[mid_idx:mid_idx+1000, 0])
+    assert mid_gain < 0.6  # Should be significantly lower than 1.0
+    
+    # At 0.0s (before speech), should be near full volume
+    start_gain = np.mean(ducked[0:1000, 0])
+    assert start_gain > 0.95
+    
+    # At 1.9s (after speech), should be near full volume
+    end_idx = int(1.9 * SR)
+    end_gain = np.mean(ducked[end_idx:end_idx+1000, 0])
+    assert end_gain > 0.95
+
+
+def test_insert_hard_stop():
+    """Test held-beat hard stop function adapted from ReelCue."""
+    import numpy as np
+    from sfx_cues import insert_hard_stop, SR
+    
+    # Create 2 seconds of test audio
+    duration = 2.0
+    music = np.ones((int(duration * SR), 2), dtype=np.float64)
+    
+    # Insert hard stop from 1.0s to 1.1s
+    insert_hard_stop(music, 1.0, 1.1, sr=SR, fade_ms=8.0)
+    
+    # Check that audio is silent in the middle of the stop window
+    mid_idx = int(1.05 * SR)
+    mid_level = np.max(np.abs(music[mid_idx:mid_idx+100]))
+    assert mid_level < 0.01  # Should be near zero
+    
+    # Check that audio before and after is still at full volume
+    before_idx = int(0.5 * SR)
+    before_level = np.mean(music[before_idx:before_idx+1000, 0])
+    assert before_level > 0.95
+    
+    after_idx = int(1.5 * SR)
+    after_level = np.mean(music[after_idx:after_idx+1000, 0])
+    assert after_level > 0.95

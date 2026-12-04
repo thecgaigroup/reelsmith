@@ -5,6 +5,32 @@ All notable changes to Reelsmith will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [5.9.0] - 2026-12-04
+
+### Added
+
+- **Scoring and sound-design lane ("Cue")** — New optional workflow for composing original music synchronized to picture, adapted from [ReelCue](https://github.com/bmz404/ReelCue) v1.0.0-beta.1 (MIT License). Key features:
+  - **Workflow documentation** (`references/scoring-workflow.md`) — Step-by-step process for analyzing picture, writing cue sheets, composing, mixing, and reviewing scored music. Adapted from ReelCue's SKILL.md and production.md with Reelsmith's voice and rules.
+  - **Dialogue preservation** — `duck_for_dialogue()` function in `scripts/sfx_cues.py` smoothly ducks music under speech segments with configurable duck amount (default -6 dB), lead-in (0.22s), and tail (0.28s). Adapted from ReelCue arrange.py.
+  - **Held-beat breaks** — `insert_hard_stop()` function in `scripts/sfx_cues.py` cleanly mutes music between two timestamps for hero visual breaks, with 8ms fades. Adapted from ReelCue arrange.py.
+  - **Full mix QC report** — `full_mix_qc_report()` function in `scripts/review.py` analyzes band balance (Sub/Bass/LowMid/Mid/Pres/Air), mono compatibility, stereo width, L/R delta, and flags phone speaker risk when Sub+Bass > 70% of power. Requires scipy, numpy, librosa, and soundfile. Adapted from ReelCue studio_mixer.py.
+  - **Mono bass folding** — `mono_below_hz()` function in `scripts/review.py` folds low frequencies (default <140 Hz) to mono for better bass compatibility. Requires scipy. Adapted from ReelCue studio_mixer.py.
+  - **Manifest schema** — Extended `scripts/validate_music_license.py` with manifest schema concept (SHA-256, source, credit tracking) adapted from ReelCue's LICENSE_EVIDENCE.md and manifest.json pattern. Documents optional `sha256` and `bpm` fields in manifest format.
+- **Route entry** — Added "Scoring and sound design (Cue)" route in SKILL.md with link to `references/scoring-workflow.md`. Optional lane, never the default.
+- **Capabilities menu entry** — Added "Scoring & sound design (Cue)" to `scripts/capabilities_menu.py` output.
+- **Third-party attribution** — Added ReelCue section to `THIRD_PARTY_NOTICES.md` with full MIT License text and clear list of what was adapted vs. excluded (examples folder, novelty ledger, loop catalog, Freesound scraping, Demucs by default).
+
+### Changed
+
+- **music.md** — Added link to `references/scoring-workflow.md` in the "Scout notes" section for users who want to compose original scored music.
+
+### Notes
+
+- All ReelCue-adapted functions require numpy; `full_mix_qc_report()` and `mono_below_hz()` additionally require scipy and librosa, which remain optional extras (not in requirements.txt).
+- The scoring lane is opt-in only. It does not change any defaults. CC0 beds and `beats.py synth` remain the default music sources.
+- Loudness target remains -14 LUFS, true peak at or below -1.5 dBTP.
+- Sample loops from royalty-free sources must be verified per use and are strictly opt-in. Never vendor raw loops or cache.
+
 ## [5.7.0] - 2026-11-25
 
 ### Added

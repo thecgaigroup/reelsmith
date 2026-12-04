@@ -68,6 +68,7 @@ Tell me what you need — aspect ratio, length, platform, and brand — and I'll
 | **Awards / partner / client sizzle from real selects** | **client-sizzle**, HyperFrames skills ON | **client-sizzle.md** first, then storyboard.md, kinetic-type.md, transitions.md, motion-design.md, music.md, hyperframes.md, brand-qa.md. remotion.md only if speech-locked or for a campaign matrix. Product-hero notes in that file stay on this HyperFrames lane. captions.md if speech is on screen |
 | CapCut-style fast-cut recap from clips + photos (an option, only when named) | ffmpeg, 9:16, ~54 s | capcut-style.md, music.md, brand-qa.md |
 | Educational explainer with charts/maps/timelines (Signal Shorts format) | explainer format, ~55 s, 9:16 | explainer-format-signal-shorts.md (sits alongside product-launch as an option, not a replacement) |
+| **Scoring and sound design (Cue)** (optional lane, only when named) | Compose original music synchronized to picture | **scoring-workflow.md** (analyze, cue sheet, compose, mix, review), music.md, loudness-accessibility.md. Never the default |
 | Launch reel, feature drop, promo | template `product-launch` (music-led) | templates.md (house launch recipes, story shapes), music.md, motion-design.md |
 | Event highlights from photos | `event-recap` | templates.md, stock-media.md |
 | Customer quotes / reviews | `testimonial` | templates.md |
