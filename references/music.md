@@ -26,10 +26,12 @@ Background: creativecommons.org/legalmusicforvideos.
 
 ## Beat grid
     beats.py grid track.mp3 -o track.beatgrid.json     # librosa -> hyperframes beats -> fixed --bpm
+    beats.py grid track.mp3 --engine fit -o grid.json  # constant tempo: one BPM + kick phase (capcut_beatfit.fit)
     beats.py snap track.beatgrid.json --durations 3,2.5,4 --unit bar
     beats.py fit track.mp3 --seconds 22 -o fitted.mp3 --grid track.beatgrid.json   # ends on a bar line, fades out
     beats.py synth -o bed.mp3 --bpm 120 --seconds 30 --mood bright|dark|calm
-    beats.py lock track.beatgrid.json _review/cuts.json [--tol 0.07] [--offset 0]   # cuts on a beat vs chance
+    beats.py lock track.beatgrid.json _review/cuts.json [--tol 0.07] [--offset 0] [--fps 30]   # cuts on a beat vs chance,
+                                                                                          # signed offset per cut in ms and frames
 `beatgrid.json` holds `{engine, bpm, beats[], downbeats[], bars[], sections[], duration}` in seconds.
 `reelsmith.py render --music track.mp3` builds or reuses the grid, starts at the first downbeat and snaps
 scene cuts to it (templates choose `beat`, `half` or `bar` units).

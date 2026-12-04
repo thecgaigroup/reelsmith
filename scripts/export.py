@@ -181,6 +181,16 @@ def export_one(video, preset, outdir, mode="pad-blur", thumb_at=None, srt=None, 
     print(f"  {preset:16} {o['w']}x{o['h']} {o['fps']:.0f}fps {o['duration']:.2f}s {rep['mb']} MB{crop_msg} {'; '.join(notes)}")
     return rep
 
+def is_capcut_draft(video):
+    """A capcut_cut.py --draft render never reaches export, even with --unreviewed (comment tag or render log)."""
+    tag = sh(["ffprobe", "-v", "error", "-show_entries", "format_tags=comment", "-of", "csv=p=0", str(video)]).stdout
+    rj = Path(str(video) + ".render.json")
+    try:
+        logged = rj.exists() and bool(json.loads(rj.read_text()).get("draft"))
+    except ValueError:
+        logged = True                                  # unreadable render log: fail closed
+    return "reelsmith-capcut-draft" in tag or logged
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sp = ap.add_subparsers(dest="cmd", required=True)
@@ -205,6 +215,8 @@ def main():
         return
     if a.cmd == "overlay":
         print(overlay_png(a.preset, a.out)); return
+    if is_capcut_draft(a.video):
+        sys.exit("Export blocked: this is a capcut_cut.py --draft render (540x960 preview). Render without --draft and pass qa.")
     if not a.unreviewed:
         rv = Path(a.review or "") / "review.json"
         if not a.review or not rv.exists() or not json.loads(rv.read_text()).get("approved"):

@@ -4,7 +4,20 @@ description: Load for a "CapCut style" fast-cut recap in 9:16 (about 54 s, about
 
 # CapCut style (beat-cut recap from clips + photos)
 
-An option, picked only when the user names it or asks for "fast cut", "CapCut look", or an event recap that is all footage and music. It is one recipe among the others in `SKILL.md` and is never the default. The other routes (client sizzle, templates, explainers) are unchanged. Engine: **ffmpeg only is enough** (HyperFrames only if a seam needs it). No engine script exists yet; build by hand with the commands below. Paid generation stays on HOLD (see AI clips).
+An option, picked only when the user names it or asks for "fast cut", "CapCut look", or an event recap that is all footage and music. It is one recipe among the others in `SKILL.md` and is never the default. The other routes (client sizzle, templates, explainers) are unchanged. Engine: **ffmpeg only is enough** (HyperFrames only if a seam needs it). `scripts/capcut_cut.py` builds the whole cut from these rules (below); the commands here are what it runs. Paid generation stays on HOLD (see AI clips).
+
+## Engine (`scripts/capcut_cut.py`)
+```
+capcut_cut.py plan   --clips DIR --photos DIR --track FILE [--chapters chapters.json] [--bpm auto|N] [--bars 30]
+                     [--grade default|punchy|none] [--hook pan|tilt-up] [--seed 1] -o plan.json
+capcut_cut.py render plan.json -o out.mp4 [--draft]       # --draft: 540x960, same cut frames; export.py refuses it
+capcut_cut.py qa     out.mp4 plan.json -o qa.json [--adjudication adjudication.json]   # exit 1 on any FAIL
+```
+Free and offline (ffmpeg + numpy; scipy, librosa, OpenCV and RapidOCR are used when installed). Same seed, same inputs: byte-identical `plan.json`. `--hook tilt-up` changes only shot 1. `plan.json` logs every shot (`type, src, ss, mode, dir, amp, beats, start_frame, whip_in, whip_out, real_motion`, chapter, `needs_human_look`) and the warnings (`kick_R < 0.25`, `virtual-move used for N shots`, `short on photos`). `render` writes `out.mp4.render.json` with every ffmpeg command (the QA proves no text filter ran) and the measured loudness; if AAC pushes the true peak over −1.5 dBTP it re-masters with the loudnorm TP lowered by the measured overshoot. `qa` writes `approved: true` only when no check FAILs and no shot waits for a human look.
+- **Detectors.** The safe-zone check needs OpenCV and the YuNet model (`scripts/fetch_models.py --yunet`, or `REELSMITH_YUNET=path`); the no-text check needs RapidOCR (`pip install rapidocr_onnxruntime`). When either is missing that check FAILS: the cut cannot be claimed text-free or face-safe. The photo composer runs at plan time only when both are present (otherwise `plan.json` says so).
+- **adjudication.json** (next to `plan.json`, or `--adjudication`): `[{"shot": 12, "frame": 640, "kind": "face"|"text"|"human_look", "reason": "guitar body"}]`. A row with a reason clears that hit (`frame` may be omitted for a whole shot). Every row is kept in `qa.json`.
+- **needs_human_look** is set from the shot's middle frame: a bright planar (whiteboard-like) region or text-ish high-frequency print. OCR misses handwriting and some shirt/hat print, so `qa` holds such shots as NEEDS_REVIEW until a person looks and adds a `human_look` row.
+- **Inputs it reads:** `ai-*` clips (supplied only) go to 2-3 short booth slots and need `name.crop.json` (`{"x","y","w","h"}`) or `qa` fails; `photo.focus.json` (`{"focus_x": 0.3}`) turns a landscape photo blur-fill into a hard crop; twins (`-2`, `copy`, `bw` suffixes, `(2)`) and B&W copies collapse to the colour file; B&W-only photos are left out.
 
 ## Use / don't use
 - **Use:** conference, event, studio or venue recap; phone footage plus stills; the user wants energy, no words.
@@ -108,4 +121,4 @@ Use them only if the user supplied them (`ai-` prefix, or a supplied game captur
 | Flashes | ≤ 3 cuts/s, no full-white frames, no luminance flip across a seam |
 | Grade | Targets above; compare the graded and ungraded contact sheet |
 | Spelling and spacing | Not applicable: the recipe has no text. If text is ever requested, stop: that is another recipe. Then run the `brand-qa.md` typo denylist and a second-pass read of every string |
-The prototype that produced the numbers (`build_sample_v2.py`, `qa_capcut_v2.py`, `qa_vision.py`, `cand.py`) is `/workspace/capcut-style/` on a Grok Bot box; it is not part of the skill.
+The prototype that produced the numbers (`build_sample_v2.py`, `qa_capcut_v2.py`, `qa_vision.py`, `cand.py`) is `/workspace/capcut-style/` on a Grok Bot box; it is not part of the skill. The engine is `scripts/capcut_cut.py`; its acceptance tests are `scripts/test_capcut_cut.py` (generated fixtures, no real media).

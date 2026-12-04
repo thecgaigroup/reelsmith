@@ -5,6 +5,14 @@ All notable changes to Reelsmith will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [5.9.0] - 2026-12-04
+
+### Added
+
+- **CapCut-style engine (option, never the default)** — `scripts/capcut_cut.py plan|render|qa` builds a beat-locked 9:16 recap from a clip folder, a photo folder and one track, per `references/capcut-style.md` Revision 2: constant-BPM kick-phase grid, motion-scanned real moves first (virtual pans/tilts flagged), photo holds of 0.5–1.0 s on half-beats that resolve to a whole beat, a people-chapter burst, `--hook pan|tilt-up`, whip seams between video shots, two-pass linear loudnorm to −14 LUFS with the true peak verified on the encoded file (≤ −1.5 dBTP). `qa` is fail-closed: it exits 1 on any FAIL, on a missing face/OCR detector, or on a shot that needs a human look, and honours `adjudication.json`. `--draft` renders are never approved and `export.py` refuses them. Free and offline; no text is ever drawn.
+- `beats.py grid --engine fit` (constant tempo via `capcut_beatfit.fit`), and `beats.py lock` prints each cut's signed offset in ms and frames (`--fps`).
+- `capcut_beatfit.py` runs on numpy + ffmpeg alone (scipy/librosa used when installed) and takes `--bpm` to fit only the kick phase.
+
 ## [5.7.0] - 2026-11-25
 
 ### Added

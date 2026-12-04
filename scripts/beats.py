@@ -7,9 +7,12 @@
   beats.py synth -o bed.mp3 --bpm 120 --seconds 30 [--mood bright|dark|calm]
   beats.py fit   track.mp3 --seconds 22 -o fitted.mp3 [--grid beatgrid.json]
                                                      # trim to a bar line, fade out, loudness-safe
-  beats.py lock  beatgrid.json cuts.json [--tol 0.07] [--offset 0]
-                                                     # share of cuts on a beat vs chance (beat-synced edit?)
+  beats.py lock  beatgrid.json cuts.json [--tol 0.07] [--offset 0] [--fps 30]
+                                                     # share of cuts on a beat vs chance (beat-synced edit?),
+                                                     # with each cut's signed offset in ms and in frames
 Engines, in order: librosa (pip install librosa soundfile) -> `hyperframes beats` -> fixed BPM (--bpm).
+`grid --engine fit` uses capcut_beatfit.fit (one constant BPM, kick phase): use it for constant-tempo beds,
+where librosa beat_track quantizes the tempo and drifts (`lock` then fails on cuts that are on the beat).
 """
 import argparse, json, math, os, shutil, subprocess, sys, tempfile
 from pathlib import Path
@@ -67,7 +70,17 @@ def grid_fixed(bpm, duration, offset=0.0):
     beats = [round(offset + i * step, 3) for i in range(int((duration - offset) / step) + 1)]
     return {"engine": "fixed-bpm", "bpm": bpm, "beats": beats, "downbeats": beats[::4], "sections": [], "duration": duration}
 
+def grid_fit(path, bpm=None):
+    """Constant-tempo grid from capcut_beatfit.fit (kick-band phase). bpm fixes the tempo and fits only the phase."""
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    import capcut_beatfit
+    g = capcut_beatfit.fit(str(path), bpm=bpm)
+    g["sections"] = []
+    return g
+
 def make_grid(track, bpm=None, engine="auto"):
+    if engine == "fit":
+        return grid_fit(track, bpm)
     errors = []
     order = ["librosa", "hyperframes", "fixed"] if engine == "auto" else [engine]
     for e in order:
@@ -98,12 +111,13 @@ def snap(grid, durations, unit="bar", start=0.0):
         t = nxt
     return out
 
-def beat_lock(beats, cuts, tol=0.07, offset=0.0, min_cuts=4):
+def beat_lock(beats, cuts, tol=0.07, offset=0.0, min_cuts=4, fps=30.0):
     """How many picture cuts land on a beat, against what chance would give.
 
     beats: beat times in seconds (music clock). cuts: cut times in seconds (picture clock), or review.py
     cuts.json rows (only kind == "cut" counts; flashes and fast moves are not shots). offset: where the music
-    starts in the picture (cut time - offset = music time). Chance is the share of the cut span that lies within
+    starts in the picture (cut time - offset = music time). Each cut's signed offset to its
+    nearest beat is returned in ms and in frames at fps (negative = the cut is early). Chance is the share of the cut span that lies within
     tol of some beat, so a dense grid is not mistaken for a locked edit. Approach after JuneYaooo/rea-video
     (Apache-2.0), re-implemented here.
     """
@@ -117,13 +131,16 @@ def beat_lock(beats, cuts, tol=0.07, offset=0.0, min_cuts=4):
         times.append(float(c) - offset)
     times.sort()
     res = {"cuts": len(times), "tol": tol, "on_beat": 0, "ratio": 0.0, "chance": 0.0,
-           "median_offset_ms": None, "locked": False, "verdict": "not enough cuts"}
+           "median_offset_ms": None, "locked": False, "verdict": "not enough cuts", "fps": fps,
+           "offsets": []}
     if not beats or not times:
         res["verdict"] = "no beats" if not beats else "no cuts"
         return res
     def nearest(t):
         return min(beats, key=lambda b: abs(b - t))
     signed = [t - nearest(t) for t in times]
+    res["offsets"] = [{"t": round(t + offset, 3), "ms": round(1000 * d, 1), "frames": round(d * fps, 2)}
+                      for t, d in zip(times, signed)]
     on = [d for d in signed if abs(d) <= tol]
     lo, hi = times[0], times[-1]
     if hi - lo < 1e-6:
@@ -193,11 +210,11 @@ def fit(track, seconds, out, grid=None):
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sp = ap.add_subparsers(dest="cmd", required=True)
-    p = sp.add_parser("grid"); p.add_argument("track"); p.add_argument("-o", "--out"); p.add_argument("--bpm", type=float); p.add_argument("--engine", default="auto", choices=["auto", "librosa", "hyperframes", "fixed"])
+    p = sp.add_parser("grid"); p.add_argument("track"); p.add_argument("-o", "--out"); p.add_argument("--bpm", type=float); p.add_argument("--engine", default="auto", choices=["auto", "librosa", "hyperframes", "fixed", "fit"])
     p = sp.add_parser("snap"); p.add_argument("grid"); p.add_argument("--durations", required=True); p.add_argument("--unit", default="bar", choices=["bar", "beat", "half"])
     p = sp.add_parser("synth"); p.add_argument("-o", "--out", required=True); p.add_argument("--bpm", type=float, default=120); p.add_argument("--seconds", type=float, default=30); p.add_argument("--mood", default="bright")
     p = sp.add_parser("fit"); p.add_argument("track"); p.add_argument("--seconds", type=float, required=True); p.add_argument("-o", "--out", required=True); p.add_argument("--grid")
-    p = sp.add_parser("lock"); p.add_argument("grid"); p.add_argument("cuts"); p.add_argument("--tol", type=float, default=0.07); p.add_argument("--offset", type=float, default=0.0)
+    p = sp.add_parser("lock"); p.add_argument("grid"); p.add_argument("cuts"); p.add_argument("--tol", type=float, default=0.07); p.add_argument("--offset", type=float, default=0.0); p.add_argument("--fps", type=float, default=30.0)
     a = ap.parse_args()
     if a.cmd == "grid":
         g = make_grid(a.track, a.bpm, a.engine)
@@ -212,8 +229,10 @@ def main():
     elif a.cmd == "fit":
         fit(a.track, a.seconds, a.out, a.grid)
     elif a.cmd == "lock":
-        r = beat_lock(json.loads(Path(a.grid).read_text())["beats"], json.loads(Path(a.cuts).read_text()), a.tol, a.offset)
-        print(json.dumps(r, indent=1))
+        r = beat_lock(json.loads(Path(a.grid).read_text())["beats"], json.loads(Path(a.cuts).read_text()), a.tol, a.offset, fps=a.fps)
+        print(json.dumps({k: v for k, v in r.items() if k != "offsets"}, indent=1))
+        for o in r["offsets"]:
+            print(f"  cut {o['t']:8.3f}s  {o['ms']:+7.1f} ms  {o['frames']:+6.2f} frames")
         print(f"{r['on_beat']}/{r['cuts']} cuts within {int(a.tol * 1000)} ms of a beat ({r['ratio']:.0%}; chance {r['chance']:.0%}): {r['verdict']}")
 
 if __name__ == "__main__":

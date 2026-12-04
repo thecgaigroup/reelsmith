@@ -135,10 +135,11 @@ Stay on this lane until the user explicitly pivots. No Flashtalk or interview TE
 
 ## Scripts (`scripts/`)
 `capabilities.py` features on/off | `brand.py` validate, bundle, from-logo, from-site | `reelsmith.py` list,
-sample, render, loop, seam | `script_lint.py` | `beats.py` grid, snap, fit, synth, lock | `stock.py` search, fetch,
+sample, render, loop, seam | `script_lint.py` | `beats.py` grid (`--engine fit` for constant tempo), snap, fit, synth, lock | `stock.py` search, fetch,
 credit (API keys only, `--dry-run`) | `captions.py` build/burn | `review.py` check (incl. cut list, clicks at cuts), audit (static motion audit; runs automatically during render in WARNING-ONLY mode), approve, status |
 `export.py` run, overlay, list, loudnorm | `youtube_prep.py` | `presets.json`.
-`capcut_beatfit.py` constant-BPM fit with kick phase (capcut-style recipe).
+`capcut_beatfit.py` constant-BPM fit with kick phase (capcut-style recipe). `capcut_cut.py` plan, render, qa
+(capcut-style engine, an option: clip folder + photo folder + track -> beat-locked 9:16 cut, fail-closed QA).
 `openmotion_preflight.py` (OpenMotion project structure, no Node).
 HyperFrames setup and pin: references/hyperframes.md. OpenMotion pin and render loop: references/openmotion.md. Kokoro needs `HYPERFRAMES_PYTHON=<venv>/bin/python`.
 

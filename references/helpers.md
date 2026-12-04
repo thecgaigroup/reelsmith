@@ -14,7 +14,8 @@
   - Loudness: two-pass `loudnorm=I=-14:TP=-1.5:LRA=11` (or `export.py loudnorm`).
   - GIF: `fps=15,scale=640:-1:flags=lanczos,split[a][b];[a]palettegen=stats_mode=diff[p];[b][p]paletteuse=dither=bayer`.
   - Seamless loop repeat: `reelsmith.py loop VIDEO --times N -o out.mp4` (stream copy).
-- **Beat grid / music:** `beats.py grid track.mp3 -o beatgrid.json` (librosa -> `hyperframes beats` -> fixed BPM);
+- **Beat grid / music:** `beats.py grid track.mp3 -o beatgrid.json` (librosa -> `hyperframes beats` -> fixed BPM;
+  `--engine fit` = one constant BPM with kick phase, for steady EDM beds);
   `beats.py snap beatgrid.json --durations 3,2.5,4 --unit bar`; `beats.py fit track.mp3 --seconds 22 -o bed.mp3`
   (trims to a bar line, fades out); `beats.py synth -o bed.mp3 --bpm 120 --seconds 30 --mood bright` (free fallback).
   SFX cues use that same grid (`music.md`), including launch sync taps and the role bank. Do not add a separate sound package.

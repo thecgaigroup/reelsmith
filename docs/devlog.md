@@ -1,5 +1,19 @@
 # Development Log
 
+## 2026-12-04 (Reelsmith 5.9.0, CapCut-style engine)
+
+**What changed**
+- Added `scripts/capcut_cut.py` (plan, render, qa) per the engine spec, Revision 2, with acceptance tests in `scripts/test_capcut_cut.py` (generated fixtures; colour-marker stand-ins for the face and OCR detectors). Added `beats.py grid --engine fit` and signed ms/frame offsets in `beats.py lock`. `capcut_beatfit.py` now runs without scipy or librosa. `export.py` refuses `--draft` renders.
+
+**State**
+- Working. 18 tests pass locally, and the real-YuNet test is skipped because the model is not installed. The sample run cuts 35 shots at 128 BPM, loudnorm stays linear, and the encoded file measures −14.0 LUFS and −1.8 dBTP.
+
+**Where we left off**
+- PR open for independent review. Next step: run `qa` with YuNet and RapidOCR installed on real event footage, and compare it with the prototype's `sample_v2.qa.json`.
+
+**Open**
+- On the synth bed, AAC added about 0.6 dB of true peak, more than the 0.1–0.2 dB the spec expected. `render` lowers the loudnorm TP target by the overshoot it measures and records the value used. The `needs_human_look` heuristics and the whip-blur measure are tuned on fixtures. Real footage may need new thresholds.
+
 ## 2026-11-26 (Reelsmith product docs)
 
 **What changed**
