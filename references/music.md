@@ -127,6 +127,7 @@ Check: every transient's sync point sits on `b(n) + offset_ms` (Sync taps). A hi
 
 ## Scout notes
 
+- **[scoring-workflow.md](scoring-workflow.md)** — When the brief asks for original composed music synchronized to picture, use this workflow: analyze, plan, compose, mix, review. Adapted from [ReelCue](https://github.com/bmz404/ReelCue) (MIT).
 - [whaleyxbt/claude-motion](https://github.com/whaleyxbt/claude-motion) — cue sheet on the picture's timeline, gain hierarchy, −14 LUFS, stdlib generators. Not installed.
 - [Sunwood-ai-labs/hyperframes-motion-reel-skill](https://github.com/Sunwood-ai-labs/hyperframes-motion-reel-skill) — `b(n)` beat grid, code-generated kick and impact on that same grid. Not installed. HyperFrames skills stay the HeyGen ones, and they stay on.
 - [Leonxlnx/earshot](https://github.com/Leonxlnx/earshot) (MIT) — launch-preset ideas only: `offset_ms` taps, `bed_db`, a role kit, and critique / sheet / timeline as measurements. [LexnLin, earshot v0.4](https://x.com/LexnLin/status/2113393065427620076). The sound bank, the skills, and the MCP are not installed. CPU listening stays local if anyone runs it later; this repo does not (`ROADMAP.md`).
