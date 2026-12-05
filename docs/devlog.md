@@ -1,5 +1,15 @@
 # Development Log
 
+## 2026-12-05 — Pointer to the CGAI UI design standard (orbit#424)
+
+**What changed**: AGENTS.md gains a short "UI design standard" section and CLAUDE.md a one-line pointer to the CGAI premium UI design standard v1.1 (mega-loop `docs/DESIGN_STANDARD.md`). No code changed.
+
+**State**: Docs only. The link resolves once thecgaigroup/mega-loop#66 merges.
+
+**Where we left off**: Apply the standard on the next UI task in this repo.
+
+**Open**: None.
+
 ## 2026-11-26 (Reelsmith product docs)
 
 **What changed**
