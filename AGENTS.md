@@ -39,4 +39,4 @@ See README.md for what this repository is and how it is organized, and SKILL.md 
 
 ## UI design standard
 
-Any UI work in this repository (building, restyling or reviewing anything with a user interface) follows the CGAI premium UI design standard v1.1: https://github.com/thecgaigroup/mega-loop/blob/main/docs/DESIGN_STANDARD.md (local copy: `~/Projects/mega-loop/docs/DESIGN_STANDARD.md`; source: thecgaigroup/orbit#424). Run the design pass as a separate session from the build, and take token values from this repository's design system doc (DESIGN_SYSTEM.md, or the CGAI brand guide where none exists).
+Any UI work in this repository (building, restyling or reviewing anything with a user interface) follows the CGAI premium UI design standard v1.1: `docs/DESIGN_STANDARD.md` in the Mega Loop repository (source: Orbit issue 424). Run the design pass as a separate session from the build, and take token values from this repository's design system doc (DESIGN_SYSTEM.md, or the CGAI brand guide where none exists).

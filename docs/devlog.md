@@ -4,7 +4,7 @@
 
 **What changed**: AGENTS.md gains a short "UI design standard" section and CLAUDE.md a one-line pointer to the CGAI premium UI design standard v1.1 (mega-loop `docs/DESIGN_STANDARD.md`). No code changed.
 
-**State**: Docs only. The link resolves once thecgaigroup/mega-loop#66 merges.
+**State**: Docs only. The standard is maintained in the Mega Loop repository.
 
 **Where we left off**: Apply the standard on the next UI task in this repo.
 
