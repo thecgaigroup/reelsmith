@@ -13,7 +13,7 @@ When beginning a new agent session in this repository:
 3. Check repository state: `git status --short` and `git log --oneline -8`
 4. Note the current branch
 5. If this repo has a `loop/` directory, also run `make doctor` and `make queue`
-6. Require or create a GitHub issue for this work on `thecgaigroup/reelsmith` and get it assigned per [COLLAB.md](https://github.com/thecgaigroup/orbit/blob/main/docs/COLLAB.md) (Paperclip tickets are retired)
+6. Require or create a GitHub issue for this work on `thecgaigroup/reelsmith` and get it assigned per `docs/COLLAB.md` in the Orbit repository (Paperclip tickets are retired)
 7. Label the Herdr pane with `ticket=reelsmith-<N>` (hyphen, no `#`)
 8. Post a `STATUS assigned:` comment on the issue with a short briefing of the task
 9. Define `done_when` conditions before beginning implementation work
@@ -38,7 +38,7 @@ When completing an agent session in this repository:
 ## Orbit: session greeting and tracking
 
 <!-- orbit-session:v1 (thecgaigroup/orbit#401) -->
-This repo follows Orbit. The canonical protocol is [docs/COLLAB.md](https://github.com/thecgaigroup/orbit/blob/main/docs/COLLAB.md); where this file disagrees with it, COLLAB.md wins.
+This repo follows Orbit. The canonical protocol is `docs/COLLAB.md` in the Orbit repository; where this file disagrees with it, COLLAB.md wins.
 
 - **Greeting.** The first visible line of every session is exactly one of:
   - `In Orbit: <owner/repo>#<issue> as <agent>/<session> on <host>`
