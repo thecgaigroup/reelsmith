@@ -87,6 +87,13 @@ CAPABILITIES = [
         "reference": "references/client-sizzle.md",
     },
     {
+        "name": "CapCut-style beat-cut recaps (option)",
+        "description": "Fast 9:16 cuts from phone clips and photos on one steady track, no text or VO",
+        "template": None,  # ffmpeg recipe, not a template; one option, never the default
+        "example": None,  # No single example file
+        "reference": "references/capcut-style.md",
+    },
+    {
         "name": "Vertical clips from long-form video",
         "description": "Extract face-tracked highlight moments from talking-head content for Reels, Shorts, TikTok",
         "template": None,  # clipping.py workflow, not a template
