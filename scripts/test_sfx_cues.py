@@ -115,6 +115,30 @@ def test_duck_for_dialogue():
     assert end_gain > 0.95
 
 
+def test_duck_for_dialogue_short_clip():
+    """Test dialogue ducking on clips shorter than the smoothing window (regression test)."""
+    import numpy as np
+    from sfx_cues import duck_for_dialogue, SR
+    
+    # Create a very short clip (100 stereo frames, ~2ms at 48kHz)
+    # This is shorter than the 80ms (3840 frames) smoothing window
+    music = np.ones((100, 2), dtype=np.float64)
+    
+    # No speech segments
+    speech_segments = []
+    
+    # Should not crash and should return the same audio
+    ducked = duck_for_dialogue(music, speech_segments, sr=SR)
+    
+    assert ducked.shape == music.shape
+    assert np.allclose(ducked, music)
+    
+    # Test with an empty clip
+    empty = np.ones((0, 2), dtype=np.float64)
+    ducked_empty = duck_for_dialogue(empty, speech_segments, sr=SR)
+    assert ducked_empty.shape == (0, 2)
+
+
 def test_insert_hard_stop():
     """Test held-beat hard stop function adapted from ReelCue."""
     import numpy as np

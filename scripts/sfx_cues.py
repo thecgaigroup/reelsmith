@@ -265,6 +265,9 @@ def duck_for_dialogue(
         Ducked audio array
     """
     N = len(music_bus)
+    if N == 0:
+        return music_bus.copy()
+    
     env_db = np.zeros(N, dtype=np.float64)
     
     for seg in speech_segments:
@@ -272,8 +275,8 @@ def duck_for_dialogue(
         s1 = min(N, int(round((float(seg["end"]) + post_s) * sr)))
         env_db[s0:s1] = duck_db
     
-    # Smooth envelope with 80ms moving average
-    win = max(1, int(round(0.08 * sr)))
+    # Smooth envelope with 80ms moving average, but clamp window to buffer length
+    win = max(1, min(N, int(round(0.08 * sr))))
     kernel = np.ones(win, dtype=np.float64) / win
     smooth_db = np.convolve(env_db, kernel, mode="same")
     gain = 10.0 ** (smooth_db / 20.0)

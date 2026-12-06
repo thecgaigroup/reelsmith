@@ -51,16 +51,15 @@ A step-by-step process for composing original music synchronized to picture. Use
 - Label inferences when listening is unavailable
 - Spectra alone cannot identify specific instruments
 
-**Run video_analyzer on the target:**
-```bash
-python3 scripts/video_analyzer.py target.mp4 > video_profile.json
-```
-- Inspect frames to interpret events (cuts, moves, flashes)
-- Check tempo and first-beat offset fitted from visual cuts
-- Check for half-time, double-time, or free timing
+**Analyze the target video:**
+- Use `review.py check` to get cut list, duration, and frame rate
+- Inspect frames manually or with video tools to interpret events (cuts, moves, flashes)
+- Use `beats.py grid` or `capcut_beatfit.py` to fit tempo from audio if present
+- For visual tempo fitting: count cuts manually or use scene detection tools
+- Check for half-time, double-time, or free timing patterns
 - Exclude static intros when fitting tempo
 - Favor the reference groove for irregular or sparse cuts
-- Locate key actions using frame timestamps
+- Locate key actions using frame timestamps from `review.py` cut list
 
 ### 3. Plan the score
 
@@ -189,11 +188,11 @@ ffmpeg -i target.mp4 -i music.wav -map 0:v -map 1:a -c:v copy -c:a aac -b:a 256k
 
 | Tool | Use |
 |---|---|
-| `scripts/video_analyzer.py` | Analyze picture for tempo, cuts, motion, speech |
+| `scripts/review.py check` | Get cut list, verify loudness, cuts, duration |
 | `scripts/beats.py` | Generate beat grid, fit loops, synthesize bed |
+| `scripts/capcut_beatfit.py` | Fit constant BPM from audio with kick phase |
 | `scripts/validate_music_license.py` | Validate manifest (CC0, CC BY only) |
 | `scripts/sfx_cues.py` | Duck music under dialogue, insert held beats |
-| `scripts/review.py check` | Verify loudness, cuts, duration |
 | `references/music.md` | Sync taps, bed-relative levels, role bank |
 | `references/loudness-accessibility.md` | Master to −14 LUFS, −1.5 dBTP |
 
