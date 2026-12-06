@@ -121,7 +121,7 @@ A step-by-step process for composing original music synchronized to picture. Use
 - `fx.wav` — synchronized sound effects (whooshes, impacts, UI sounds)
 - `voice.wav` — optional dialogue/VO stem (if preserving from target)
 
-**Stem contract** (from ReelCue `cue.py finish`, now `score_finish.py`):
+**Stem contract** (from ReelCue `cue.py finish`):
 - Each stem must be exactly N frames at 48 kHz (match picture duration)
 - Stereo (2 channels)
 - No NaN or Inf values

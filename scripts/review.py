@@ -95,17 +95,17 @@ def detect_pops(v, fps):
     Returns list of (frame_number, time_seconds)."""
     import numpy as np
     W, H = 160, 90
-    proc = subprocess.run(["ffmpeg", "-v", "error", "-i", str(v), "-vf", 
+    proc = subprocess.run(["ffmpeg", "-v", "error", "-i", str(v), "-vf",
                           f"scale={W}:{H}:flags=area,format=gray", "-f", "rawvideo", "-"],
                          capture_output=True)
     raw = np.frombuffer(proc.stdout, dtype=np.uint8)
     frame_count = len(raw) // (W * H)
     if frame_count < 3:
         return []
-    
+
     video = raw[: frame_count * W * H].reshape(frame_count, H, W).astype(np.float32)
     results = []
-    
+
     # Method: frame i is a pop when it's very different from BOTH frame i-1 and i+1,
     # while frames i-1 and i+1 are close to each other. This naturally excludes cuts
     # (where the change persists) and held frames (where nothing changes).
@@ -113,7 +113,7 @@ def detect_pops(v, fps):
         before_diff = np.mean(np.abs(video[i] - video[i - 1]))
         after_diff = np.mean(np.abs(video[i] - video[i + 1]))
         neighbor_diff = np.mean(np.abs(video[i + 1] - video[i - 1]))
-        
+
         # Pop criteria: frame i changes strongly in both directions (> 20.0)
         # while its neighbors are similar (their diff < 1/4 of the pop's changes)
         pop_threshold = 20.0
@@ -121,7 +121,7 @@ def detect_pops(v, fps):
             avg_pop_change = (before_diff + after_diff) / 2.0
             if neighbor_diff < avg_pop_change / 4.0:
                 results.append((i, round(i / fps, 2)))
-    
+
     return results
 
 # --- Cut list and cut clicks -------------------------------------------------
@@ -222,29 +222,29 @@ def cut_clicks(v, cuts, win_ms=8, local_ms=2, ratio=12.0, floor=0.02):
 
 def check_sync_drift(v, warn_ms=50):
     """Audio/video sync drift detection using ffprobe to read stream start times and durations.
-    Returns {"probes": [(t, drift_ms)], "worst_drift_ms", "flagged", "error": str|None}. Flags WARNING 
+    Returns {"probes": [(t, drift_ms)], "worst_drift_ms", "flagged", "error": str|None}. Flags WARNING
     when drift exceeds ±warn_ms. If measurement fails, returns error instead of silently passing.
     Approach after coleam00/skills edit-video sync validation (MIT). See THIRD_PARTY_NOTICES.md."""
     # Get stream start times and durations from ffprobe
     r = sh(["ffprobe", "-v", "error", "-show_entries", "stream=index,codec_type,start_time,duration",
             "-of", "json", str(v)])
     if r.returncode != 0:
-        return {"probes": [], "worst_drift_ms": 0.0, "flagged": False, 
+        return {"probes": [], "worst_drift_ms": 0.0, "flagged": False,
                 "error": f"ffprobe failed: {r.stderr[:100]}"}
-    
+
     try:
         js = json.loads(r.stdout)
     except json.JSONDecodeError as e:
         return {"probes": [], "worst_drift_ms": 0.0, "flagged": False,
                 "error": f"ffprobe output parse failed: {str(e)[:100]}"}
-    
+
     streams = js.get("streams", [])
     v_stream = next((s for s in streams if s.get("codec_type") == "video"), None)
     a_stream = next((s for s in streams if s.get("codec_type") == "audio"), None)
-    
+
     if not v_stream or not a_stream:
         return {"probes": [], "worst_drift_ms": 0.0, "flagged": False, "error": None}
-    
+
     # Parse start times (may be missing or "N/A")
     try:
         v_start = float(v_stream.get("start_time", 0))
@@ -254,10 +254,10 @@ def check_sync_drift(v, warn_ms=50):
         a_start = float(a_stream.get("start_time", 0))
     except (ValueError, TypeError):
         a_start = 0.0
-    
+
     # Start drift: difference in start times (ms)
     start_drift = (a_start - v_start) * 1000.0
-    
+
     # End drift: check if durations differ (stream length mismatch)
     try:
         v_dur = float(v_stream.get("duration", 0))
@@ -267,15 +267,15 @@ def check_sync_drift(v, warn_ms=50):
         a_dur = float(a_stream.get("duration", 0))
     except (ValueError, TypeError):
         a_dur = 0.0
-    
+
     end_drift = (a_dur - v_dur) * 1000.0 if v_dur > 0 and a_dur > 0 else 0.0
-    
+
     # Report start and end drift as probes
     probes = [
         (0.0, round(start_drift, 1)),
         (round(max(v_dur, a_dur), 1), round(end_drift, 1))
     ]
-    
+
     worst = max(abs(start_drift), abs(end_drift))
     return {"probes": probes, "worst_drift_ms": round(worst, 1), "flagged": worst > warn_ms, "error": None}
 
@@ -592,32 +592,32 @@ def print_audit(rep):
 
 def auto_audit(comp_path, strict=False):
     """Run motion audit during render (WARNING-ONLY mode by default).
-    
+
     Returns a single-line summary string suitable for printing.
     In default mode (strict=False), findings are logged but never affect exit status.
     In strict mode (strict=True or REELSMITH_AUDIT_STRICT=1), FAIL findings stop the render.
-    
+
     Args:
         comp_path: Path to composition directory or file
         strict: If True, treat FAIL findings as errors (default: False)
-    
+
     Returns:
         str: One-line summary for logging
     """
     strict = strict or os.environ.get("REELSMITH_AUDIT_STRICT") == "1"
-    
+
     if not comp_path or not Path(comp_path).exists():
         msg = f"motion audit SKIPPED: path not found: {comp_path}"
         print(msg)
         return msg
-    
+
     try:
         rep = audit(comp_path)
-        
+
         # Count findings by severity
         fail_count = sum(len([x for x in f["findings"] if x["level"] == "FAIL"]) for f in rep["files"])
         warn_count = sum(len([x for x in f["findings"] if x["level"] == "WARN"]) for f in rep["files"])
-        
+
         # Build summary
         if fail_count == 0 and warn_count == 0:
             summary = "motion audit: clean"
@@ -625,19 +625,19 @@ def auto_audit(comp_path, strict=False):
             summary = f"motion audit: {fail_count} FAIL, {warn_count} WARN"
         else:
             summary = f"motion audit: {warn_count} warnings"
-        
+
         # Print findings if any
         if fail_count > 0 or warn_count > 0:
             print_audit(rep)
-        
+
         print(summary)
-        
+
         # In strict mode, FAIL findings stop the render
         if strict and fail_count > 0:
             raise SystemExit(f"motion audit failed in strict mode: {fail_count} FAIL findings")
-        
+
         return summary
-        
+
     except Exception as e:
         msg = f"motion audit ERROR: {type(e).__name__}: {e}"
         print(msg)
@@ -676,17 +676,17 @@ def main():
 def mono_below_hz(audio: "np.ndarray", cutoff_hz: float = 140.0, sr: int = 48000) -> "np.ndarray":
     """
     Mono fold below a cutoff frequency for better bass compatibility.
-    
+
     Adapted from ReelCue studio_mixer.py mono_below_hz (MIT License).
     Copyright (c) 2026 ReelCue contributors.
-    
+
     Requires scipy.
-    
+
     Args:
         audio: Stereo audio array (N, 2)
         cutoff_hz: Frequency below which to fold to mono (default 140 Hz)
         sr: Sample rate (default 48000)
-    
+
     Returns:
         Processed stereo audio with mono low end
     """
@@ -695,16 +695,16 @@ def mono_below_hz(audio: "np.ndarray", cutoff_hz: float = 140.0, sr: int = 48000
         from scipy import signal
     except ImportError:
         raise ImportError("mono_below_hz requires scipy and numpy")
-    
+
     mid = 0.5 * (audio[:, 0] + audio[:, 1])
     side = 0.5 * (audio[:, 0] - audio[:, 1])
-    
+
     # High-pass filter the side channel
     nyq = 0.5 * sr
     c = min(max(cutoff_hz, 5.0), nyq * 0.96)
     sos = signal.butter(2, c, btype="highpass", fs=sr, output="sos")
     side_hp = signal.sosfilt(sos, side, axis=0)
-    
+
     return np.stack([mid + side_hp, mid - side_hp], axis=1)
 
 
@@ -715,17 +715,17 @@ def full_mix_qc_report(
 ) -> dict:
     """
     Comprehensive studio mix QC report: band balance, mono compatibility, stereo width.
-    
+
     Adapted from ReelCue studio_mixer.py full_mix_qc_report (MIT License).
     Copyright (c) 2026 ReelCue contributors.
-    
+
     Requires scipy, numpy, librosa, and soundfile.
-    
+
     Args:
         audio_path: Path to WAV file to analyze
         sr: Sample rate (default 48000)
         output_json: Optional path to write JSON report
-    
+
     Returns:
         Dictionary with QC metrics
     """
@@ -739,13 +739,13 @@ def full_mix_qc_report(
         from scipy import signal
     except ImportError:
         raise ImportError("full_mix_qc_report requires scipy, numpy, librosa, and soundfile")
-    
+
     # Load audio
     audio, file_sr = sf.read(audio_path, always_2d=True)
     if file_sr != sr:
         print(f"Warning: file sample rate {file_sr} != expected {sr}, using file rate")
         sr = file_sr
-    
+
     # Stereo analysis
     mono = 0.5 * (audio[:, 0] + audio[:, 1])
     side = 0.5 * (audio[:, 0] - audio[:, 1])
@@ -758,7 +758,7 @@ def full_mix_qc_report(
         (math.sqrt(float(np.mean(audio[:, 0] ** 2)) + 1e-12))
         / (math.sqrt(float(np.mean(audio[:, 1] ** 2)) + 1e-12))
     )
-    
+
     # Spectral band analysis
     S = np.abs(librosa.stft(mono.astype(np.float32), n_fft=4096, hop_length=1024)) ** 2
     freqs = librosa.fft_frequencies(sr=sr, n_fft=4096)
@@ -773,7 +773,7 @@ def full_mix_qc_report(
         ("Air", 6000, 16000),
     ]:
         bands[bn] = round(100.0 * float(np.sum(S[(freqs >= f1) & (freqs < f2)])) / tot, 2)
-    
+
     # Loudness via ffmpeg
     ln = {}
     try:
@@ -788,7 +788,7 @@ def full_mix_qc_report(
             ln = json.loads(m.group(0))
     except Exception as e:
         print(f"Warning: could not measure loudness: {e}")
-    
+
     # SHA-256
     wav_sha256 = ""
     try:
@@ -799,7 +799,7 @@ def full_mix_qc_report(
         wav_sha256 = h.hexdigest()
     except Exception:
         pass
-    
+
     report = {
         "file": str(audio_path),
         "sr": sr,
@@ -811,7 +811,7 @@ def full_mix_qc_report(
         "mono_fold_db": round(mono_loss_db, 3),
         "bands_pct": bands,
     }
-    
+
     # Print report
     print(f"\n==================== FULL MIX QC REPORT ====================")
     print(f"  [FILE      ] {audio_path}")
@@ -819,16 +819,16 @@ def full_mix_qc_report(
         print(f"  [EBU R128  ] Integrated={ln.get('input_i')} LUFS | TruePeak={ln.get('input_tp')} dBTP | LRA={ln.get('input_lra')} LU")
     print(f"  [STEREO    ] SideRatio={side_ratio:.3f} | L/R Delta={lr_delta_db:+.2f} dB | MonoFold={mono_loss_db:+.2f} dB")
     print(f"  [SPECTRUM  ] Bands(%): {bands}")
-    
+
     # Note phone speaker risk
     sub_bass_total = bands.get("Sub", 0) + bands.get("Bass", 0)
     if sub_bass_total > 70:
         print(f"  [WARNING   ] Sub+Bass = {sub_bass_total:.1f}% of power. Phone speakers may lose the low end.")
-    
+
     if output_json:
         Path(output_json).write_text(json.dumps(report, indent=2))
         print(f"\n  Report written to {output_json}")
-    
+
     return report
 
 
