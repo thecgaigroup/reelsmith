@@ -237,3 +237,82 @@ def loudness(path):
 def mastering_filter(gain, ceiling):
     return (f"volume={gain:.4f}dB,aresample=192000,"
             f"alimiter=limit={10 ** (ceiling / 20):.8f}:attack=1:release=50:level=0:latency=1,aresample=48000")
+
+
+def duck_for_dialogue(
+    music_bus: np.ndarray,
+    speech_segments: list,
+    sr: int = SR,
+    duck_db: float = -6.0,
+    pre_s: float = 0.22,
+    post_s: float = 0.28,
+) -> np.ndarray:
+    """
+    Smooth dialogue ducking envelope derived from speech segment timestamps.
+
+    Adapted from ReelCue arrange.py duck_for_dialogue (MIT License).
+    Copyright (c) 2026 ReelCue contributors.
+
+    Args:
+        music_bus: Stereo audio array (N, 2) to duck
+        speech_segments: List of dicts with 'start' and 'end' keys (seconds)
+        sr: Sample rate (default 48000)
+        duck_db: Amount to duck in dB (default -6.0)
+        pre_s: Lead-in before speech (default 0.22s)
+        post_s: Tail after speech (default 0.28s)
+
+    Returns:
+        Ducked audio array
+    """
+    N = len(music_bus)
+    if N == 0:
+        return music_bus.copy()
+
+    env_db = np.zeros(N, dtype=np.float64)
+
+    for seg in speech_segments:
+        s0 = max(0, int(round((float(seg["start"]) - pre_s) * sr)))
+        s1 = min(N, int(round((float(seg["end"]) + post_s) * sr)))
+        env_db[s0:s1] = duck_db
+
+    # Smooth envelope with 80ms moving average, but clamp window to buffer length
+    win = max(1, min(N, int(round(0.08 * sr))))
+    kernel = np.ones(win, dtype=np.float64) / win
+    smooth_db = np.convolve(env_db, kernel, mode="same")
+    gain = 10.0 ** (smooth_db / 20.0)
+
+    return music_bus * gain[:, None]
+
+
+def insert_hard_stop(
+    buf: np.ndarray,
+    t_stop_s: float,
+    t_resume_s: float,
+    sr: int = SR,
+    fade_ms: float = 8.0,
+) -> None:
+    """
+    Cleanly mute a music bus between [t_stop_s, t_resume_s] for hero visual breaks (held beat).
+
+    Adapted from ReelCue arrange.py insert_hard_stop (MIT License).
+    Copyright (c) 2026 ReelCue contributors.
+
+    Args:
+        buf: Stereo audio array (N, 2) to modify in-place
+        t_stop_s: Time to start mute (seconds)
+        t_resume_s: Time to resume (seconds)
+        sr: Sample rate (default 48000)
+        fade_ms: Fade duration in milliseconds (default 8.0)
+    """
+    i0 = max(0, int(round(t_stop_s * sr)))
+    i1 = min(len(buf), int(round(t_resume_s * sr)))
+    if i1 <= i0:
+        return
+
+    nf = min((i1 - i0) // 2, int(round(fade_ms * 0.001 * sr)))
+    if nf > 1:
+        buf[i0 : i0 + nf] *= np.linspace(1.0, 0.0, nf)[:, None]
+        buf[i0 + nf : i1 - nf] = 0.0
+        buf[i1 - nf : i1] *= np.linspace(0.0, 1.0, nf)[:, None]
+    else:
+        buf[i0:i1] = 0.0

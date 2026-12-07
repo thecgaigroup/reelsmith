@@ -1,6 +1,7 @@
 """Validate music licenses in a manifest: CC0 and CC BY (with credit) pass, everything else blocks.
 
 Adapted from codepawl/creator-generalist (MIT), commit d3ab529a, read 2026-11-14.
+Manifest schema concept adapted from ReelCue (MIT), v1.0.0-beta.1, commit 690ad31.
 
 This validator enforces a strict allowlist policy over a music manifest file. It does NOT download files.
 Only CC0 (no credit needed) and CC BY (with a recorded credit line) are allowed. Everything else—including
@@ -19,10 +20,15 @@ Manifest format (JSON array):
       "license": "CC BY 4.0",
       "credit": "Artist Name (source.com), CC BY 4.0",
       "source": "https://source.com/track",
-      "page": "https://source.com/track-page"
+      "page": "https://source.com/track-page",
+      "sha256": "abc123...",  # optional: SHA-256 hash of the file
+      "bpm": 120.0  # optional: tempo
     },
     ...
   ]
+
+The manifest concept (tracking source, license, credit, and SHA-256 for every sample) is adapted from
+ReelCue's LICENSE_EVIDENCE.md and manifest.json pattern. This ensures provenance and verification.
 
 Exit codes:
   0 — all tracks pass

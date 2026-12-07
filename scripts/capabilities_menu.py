@@ -108,6 +108,13 @@ CAPABILITIES = [
         "reference": "references/clipping.md",
     },
     {
+        "name": "Scoring & sound design (Cue)",
+        "description": "Compose original music synchronized to picture with dialogue ducking and mix QC",
+        "template": None,  # Optional lane, never the default
+        "example": None,  # No single example file
+        "reference": "references/scoring-workflow.md",
+    },
+    {
         "name": "Update Reelsmith",
         "description": "Check for and install newer versions of Reelsmith",
         "template": None,  # Not a template, system command

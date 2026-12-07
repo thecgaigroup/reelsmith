@@ -40,6 +40,51 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
+## ReelCue
+
+Portions of this software are adapted from [ReelCue](https://github.com/bmz404/ReelCue) by ReelCue contributors.
+
+**Source commit:** 690ad3198c6c2a059c3dfa45849b7e01e70b8198 (v1.0.0-beta.1, read 2026-12-04)
+
+**Files adapted:**
+- `references/scoring-workflow.md` — workflow and production guidance adapted from ReelCue `SKILL.md` and `references/production.md`
+- `scripts/sfx_cues.py` — `duck_for_dialogue()` and `insert_hard_stop()` functions adapted from ReelCue `scripts/arrange.py`
+- `scripts/review.py` — `mono_below_hz()` and `full_mix_qc_report()` functions adapted from ReelCue `scripts/studio_mixer.py`
+- `scripts/validate_music_license.py` — manifest schema concept (SHA-256, source, credit tracking) adapted from ReelCue's LICENSE_EVIDENCE.md and manifest.json pattern
+
+**What was NOT adapted (intentionally excluded):**
+- ReelCue's `examples/` folder (200 MB, separate media license)
+- Novelty ledger (`scripts/ledger.py`)
+- Profile and kits from `scripts/cue.py`
+- Freesound scraping and Demucs by default
+- Loop catalog (`kit_catalog.json.gz`, `sampleradar_catalog.json`)
+
+**License (MIT):**
+
+```
+MIT License
+
+Copyright (c) 2026 ReelCue contributors
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
+
 ## HyperFrames
 
 Techniques adapted from [HyperFrames](https://github.com/heygen-com/hyperframes) by HeyGen.
