@@ -42,9 +42,9 @@ Click a preview to open the full MP4 (with sound). All of these were rendered by
 - `references/`: brand kit, capabilities and keys, templates, scriptwriting, voiceover, music, stock media,
   captions, platform specs, loudness and accessibility, motion design (showreel kinetic type, taste numbers, and motion grammar), kinetic type recipes,
   transitions, music (beat grid, cue sheet, launch sync taps and bed-relative levels), review and QA, YouTube publishing, HyperFrames (harness: reference, then data, then motion), Remotion, AI generation (quotes only), helpers,
-  client sizzle, brand QA, storyboard (the frame-numbered BRIEF). House launch recipes live in `references/templates.md`.
-- `scripts/`: `capabilities.py`, `brand.py`, `reelsmith.py`, `script_lint.py`, `beats.py`, `stock.py`, `captions.py`,
-  `review.py`, `export.py`, `youtube_prep.py`, `presets.json`. Python 3.10+ standard library; Pillow and librosa optional.
+  client sizzle, brand QA, storyboard (the frame-numbered BRIEF), the optional offline finish pass (`finish-pass.md`), and the optional Cue scoring and sound-design lane (`scoring-workflow.md`, v5.9.0). House launch recipes live in `references/templates.md`.
+- `scripts/`: `capabilities.py`, `doctor.py`, `brand.py`, `reelsmith.py`, `script_lint.py`, `beats.py`, `stock.py`, `captions.py`,
+  `review.py`, `export.py`, `youtube_prep.py`, `clipping.py`, `finish_pass.py`, `sfx_cues.py`, `presets.json`. Python 3.10+ standard library; Pillow and librosa optional.
 - `templates/`: product-launch, event-recap, testimonial, countdown-teaser, stat-callout, slides-presentation
   (kiosk loop), howto-tutorial (HyperFrames), feature-explainer (Remotion). Each has a working `sample.json`.
   `_media/` holds free placeholder images (credited).
@@ -134,7 +134,7 @@ Turn live streams or VODs into vertical 9:16 highlight clips. Finds high-engagem
 
 ### Install
 
-**Core dependencies** (already included):
+**Clipping dependencies** (not installed by `requirements.txt`, which is empty; install them yourself):
 ```bash
 pip install opencv-python pysubs2
 ```
@@ -256,9 +256,9 @@ Showreel kinetic type, transitions, and an open storyboard are in the skill. An 
   Manim and lottie-web MIT. Bundled music CC BY 3.0 (credit required; see `assets/music/CREDITS.txt`).
 
 ## CI and testing
-Two workflows run on every PR and push to main:
-- **`ci.yml`**: lints, typechecks, validates brand schema, runs unit tests (pytest), and verifies OpenMotion preflight on example projects
-- **`smoke.yml`**: extracts ALL pin occurrences from reference docs (prose + commands), verifies they match and resolve upstream (npm + git ls-remote), runs a real minimal headless render (~1.5s product-launch at 640×360 with synthetic content), and runs review.py on the rendered output. Guards against paid generation (keys unset, REELSMITH_IGNORE_KEYS=1, --allow-paid never passed). CPU-only, $0, completes in <2 minutes.
+Two workflows live in `.github/workflows/`:
+- **`ci.yml`** (every PR): compiles the Python, checks that every `*.json` parses, validates the sample brand schema, runs `reelsmith.py list` and the OpenMotion preflight on the example project, and runs the pytest list. A PR that changes only Markdown or `LICENSE` skips those steps and reports success.
+- **`smoke.yml`** (every PR and push to main): extracts ALL pin occurrences from reference docs (prose + commands), verifies they match and resolve upstream (npm + git ls-remote), runs a real minimal headless render (~1.5s product-launch at 640×360 with synthetic content), and runs review.py on the rendered output. Guards against paid generation (keys unset, REELSMITH_IGNORE_KEYS=1, --allow-paid never passed). CPU-only, $0, completes in <2 minutes.
 
 ## Quick reference
 - **List capabilities and keys**: `python3 scripts/capabilities.py`
@@ -266,9 +266,8 @@ Two workflows run on every PR and push to main:
 - **Update Reelsmith**: See `python3 scripts/doctor.py` for update instructions
 
 ## Dependency updates
-Dependabot opens weekly PRs (Mondays): minor+patch grouped per ecosystem, majors one-per-PR, security fixes separately.
+Dependabot opens weekly PRs (Mondays) for GitHub Actions only, at most one open at a time; minor+patch are grouped, majors come alone, security fixes separately. The root `requirements.txt` is empty and `hyperframes-example` and `lottie-example` have no lockfile, so they have no entries.
 Lovit reviews and merges green minor/patch groups; any major (label it "major, needs Marc") or anything touching deploy files or Ignition-live waits for Marc.
-Intentional pins are ignored in .github/dependabot.yml (Codex 0.160.1 / @openai/codex*, Hermes 0.22.4, plus repo-specific tested pins) - do not bump them in a dependency PR.
 Dependency PRs use CI minutes; keep open PRs low and close stale ones rather than rebasing them repeatedly.
 
 ## License
