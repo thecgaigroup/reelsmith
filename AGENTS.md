@@ -1,4 +1,4 @@
-# Reelsmith v5.1
+# Reelsmith
 
 **This file is the canonical agent guidance for this repository (MEGA_LOOP_CONTRACT:v1).** Codex and Cursor read it natively; Claude Code reads CLAUDE.md, which imports this file via `@AGENTS.md`.
 

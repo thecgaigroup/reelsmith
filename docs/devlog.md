@@ -1,5 +1,15 @@
 # Development Log
 
+## 2026-12-11 — README refresh
+
+**What changed**: README now matches the tree: CI section (ci.yml runs on PRs only and skips Markdown-only changes; smoke.yml runs on PRs and main), Dependabot section (GitHub Actions only, one open PR), clipping dependencies no longer called "already included", script and reference lists include the finish pass and the Cue lane (5.9.0). AGENTS.md title drops the stale "v5.1". No code changed.
+
+**State**: Docs only.
+
+**Where we left off**: The README is long; the stream-highlights section could move to `references/clipping.md` (owner decision).
+
+**Open**: Doctor accepts Node 18+ while the README and getting-started say Node 22.12+ for HyperFrames.
+
 ## 2026-12-05 — Pointer to the CGAI UI design standard (orbit#424)
 
 **What changed**: AGENTS.md gains a short "UI design standard" section and CLAUDE.md a one-line pointer to the CGAI premium UI design standard v1.1 (mega-loop `docs/DESIGN_STANDARD.md`). No code changed.
