@@ -1235,6 +1235,21 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
+## Gaming clipping signals / layouts (v5.13.0)
+
+Standard DSP and computer-vision practices reimplemented for Reelsmith (RMS /
+spectral band energy, frame differencing, flash detection, Haar facecam corner
+heuristics, FFmpeg filter graphs). No third-party application source was
+vendored. Optional accelerators:
+
+- **NumPy** (BSD) — faster PCM / FFT band energy when installed
+- **OpenCV** (Apache-2.0) — optional Farneback optical flow + Haar facecam detect
+- **Tesseract / pytesseract** (Apache-2.0) — optional HUD OCR in `hud_events.py`
+  (graceful no-op when absent; not required)
+
+TwitchDownloaderCLI is **not** bundled; Reelsmith only parses its finished-VOD
+chat JSON export format when the user supplies a file.
+
 ## Optional Dependencies for stream-highlights Mode
 
 ### yt-dlp

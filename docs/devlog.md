@@ -1,5 +1,15 @@
 # Development Log
 
+## 2026-12-20 — Gaming clipping expansion PR A (v5.13.0)
+
+**What changed**: PR A of the clipping expansion — `signals.py`, `markers.py`, `layouts.py`, `hud_events.py`; chat emote weights + TwitchDownloaderCLI VOD chat parser + `--chat-lead`; `--mode gaming` with `gaming.<game>` presets (incl. GTA 6); docs; VERSION 5.13.0; offline tests in `test_gaming_clipping.py`.
+
+**State**: Implementation on feature branch; PR for Marc merge approval (do not merge).
+
+**Where we left off**: Await CI green + review. Herdr / issue STATUS comments may need manual post (API comment permission denied for this agent).
+
+**Open**: Whether HUD OCR should be recommended in `doctor.py` as an optional INFO row.
+
 ## 2026-12-20 — Pace / weak-second + decoded export QA (v5.12.0)
 
 **What changed**: Cinetic v3-inspired pace analyzer (`scripts/pace_review.py`), decoded-export / title-persistence / muted phone-width checks in `review.py`, timed-script rehearsal + end-card truncation docs, tests in CI, VERSION 5.12.0, MIT attribution.

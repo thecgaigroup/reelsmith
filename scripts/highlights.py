@@ -13,10 +13,16 @@
               [--all-moments] [--score-threshold 0.45] [--chunk-duration 90]
               [--lexicon-extra "grail,case hit"] [--top-n 5]
 
+  # Gaming mode (signals + markers + weighted chat + optional HUD):
+  highlights.py detect VIDEO --out highlights.json --mode gaming [--game gta]
+              [--chat chat.json] [--twitch-vod-chat vod.json] [--markers markers.csv]
+              [--chat-lead 8] [--layout facecam-overlay]
+
 Scoring methods:
 1. DEFAULT mode: Speech pacing + punctuation + audio energy
 2. STREAM mode: Chat bursts (priority 1) > RMS loudness (priority 2) > speech-lexicon (priority 3, optional)
 3. CARD-SHOW mode: Speech-lexicon keyword cues + baseline-relative host voice energy (local/free default)
+4. GAMING mode: Signal fusion (loudness/onset/motion/…) + marker boosts + weighted chat + HUD events
 
 No LLM required ($0). words.json format same as captions.py: [{"text": "word", "start": 1.2, "end": 1.5}, ...]
 chat.json format: [{"t": 10.5, "user": "username", "text": "message"}, ...]
@@ -70,6 +76,48 @@ def load_card_show_preset():
         "baseline_window_s": float(cfg.get("baseline_window_s", 30.0)),
         "segment_size_s": float(cfg.get("segment_size_s", 1.0)),
         "lexicon": list(cfg.get("lexicon") or []),
+    }
+
+
+def load_gaming_preset(game: str = "any"):
+    """Load gaming.<game> preset (falls back to gaming.any / gaming defaults)."""
+    raw = json.loads(PRESETS_PATH.read_text())
+    root = raw.get("gaming") or {}
+    games = root.get("games") or {}
+    key = (game or root.get("default_game") or "any").lower().replace("_", "-")
+    # Alias resolution (e.g. gta6 → gta)
+    if key not in games:
+        for gname, gcfg in games.items():
+            aliases = [a.lower() for a in (gcfg.get("aliases") or [])]
+            if key in aliases or key == gname:
+                key = gname
+                break
+        else:
+            key = "any"
+    game_cfg = dict(games.get(key) or games.get("any") or {})
+    weights = dict(root.get("signal_weights") or {})
+    weights.update(game_cfg.get("signal_weights") or {})
+    return {
+        "game": key,
+        "label": game_cfg.get("label") or root.get("label") or "Gaming",
+        "score_threshold": float(game_cfg.get("score_threshold", root.get("score_threshold", 0.4))),
+        "chat_lead": float(game_cfg.get("chat_lead", root.get("chat_lead", 8.0))),
+        "clip_min": float(game_cfg.get("clip_min", 12.0)),
+        "clip_max": float(game_cfg.get("clip_max", 35.0)),
+        "chaos_clip_min": float(game_cfg.get("chaos_clip_min", game_cfg.get("clip_min", 12.0))),
+        "chaos_clip_max": float(game_cfg.get("chaos_clip_max", 25.0)),
+        "tips_clip_min": float(game_cfg.get("tips_clip_min", 25.0)),
+        "tips_clip_max": float(game_cfg.get("tips_clip_max", game_cfg.get("clip_max", 45.0))),
+        "layout": game_cfg.get("layout") or root.get("default_layout") or "facecam-overlay",
+        "priorities": list(game_cfg.get("priorities") or []),
+        "downrank": list(game_cfg.get("downrank") or []),
+        "review_spoilers": bool(game_cfg.get("review_spoilers", False)),
+        "policy_note": game_cfg.get("policy_note"),
+        "cutscene_penalty": float(game_cfg.get("cutscene_penalty", 0.7)),
+        "spoiler_penalty": float(game_cfg.get("spoiler_penalty", 0.8)),
+        "marker_window": float(root.get("marker_window", 8.0)),
+        "marker_boost": float(root.get("marker_boost", 0.35)),
+        "signal_weights": weights,
     }
 
 
@@ -617,7 +665,8 @@ def detect_highlights_card_show(video_path, words=None, top_n=5, all_moments=Fal
 def detect_highlights_stream_mode(video_path, chat_messages, min_clip=10, max_clip=60,
                                   top_n=5, speech_fallback=False, overlap_threshold=0.5,
                                   chunk_duration=None, all_moments=False,
-                                  score_threshold=0.4, lexicon_extra=None):
+                                  score_threshold=0.4, lexicon_extra=None,
+                                  chat_lead=None):
     """Stream-highlights mode: chat bursts > RMS > speech-lexicon.
 
     Priority 1: Chat burst analysis (if chat_messages provided)
@@ -636,6 +685,7 @@ def detect_highlights_stream_mode(video_path, chat_messages, min_clip=10, max_cl
         all_moments: Return every qualifying moment above score_threshold
         score_threshold: Minimum score to keep
         lexicon_extra: Extra lexicon phrases for speech fallback
+        chat_lead: Lead-in seconds before peak (default 6.0 for backward compatibility)
 
     Returns:
         List of highlight dicts
@@ -646,12 +696,16 @@ def detect_highlights_stream_mode(video_path, chat_messages, min_clip=10, max_cl
         # Use chunk_duration as the primary scan stride for long VODs
         hop = max(5, min(int(chunk_duration), 30))
 
+    # Default 6.0 keeps stream-highlights BC; clamp when explicitly provided.
+    sys.path.insert(0, str(HERE))
+    from chat_scoring import clamp_chat_lead, DEFAULT_CHAT_LEAD
+    lead = DEFAULT_CHAT_LEAD if chat_lead is None else clamp_chat_lead(chat_lead)
+
     # Priority 1: Chat burst analysis
     if chat_messages and len(chat_messages) > 0:
         print(f"Using chat burst analysis ({len(chat_messages)} messages)", file=sys.stderr)
 
         # Import chat_scoring
-        sys.path.insert(0, str(HERE))
         from chat_scoring import analyze_chat_bursts
 
         # Generate window starts
@@ -667,7 +721,7 @@ def detect_highlights_stream_mode(video_path, chat_messages, min_clip=10, max_cl
                 continue
 
             # Use peak_time from chat analysis as the hook moment
-            start = max(0, window["peak_time"] - 6.0)  # 6s lead-in
+            start = max(0, window["peak_time"] - lead)
             start = min(start, duration - min_clip)
             end = min(start + max_clip, duration)
 
@@ -729,7 +783,7 @@ def detect_highlights_stream_mode(video_path, chat_messages, min_clip=10, max_cl
             continue
 
         # Snap with lead-in around the loudest point in the window
-        snap_start = max(0, peak_time - 6.0)
+        snap_start = max(0, peak_time - lead)
         snap_end = min(duration, snap_start + max_clip)
         if snap_end - snap_start < min_clip:
             continue
@@ -770,6 +824,189 @@ def detect_highlights_stream_mode(video_path, chat_messages, min_clip=10, max_cl
 
     return finalize_highlights(
         candidates, None if all_moments else top_n, overlap_threshold, score_threshold
+    )
+
+
+def detect_highlights_gaming_mode(
+    video_path,
+    chat_messages=None,
+    markers=None,
+    hud_events=None,
+    signals=None,
+    game="any",
+    min_clip=None,
+    max_clip=None,
+    top_n=5,
+    chat_lead=None,
+    overlap_threshold=0.5,
+    chunk_duration=None,
+    all_moments=False,
+    score_threshold=None,
+    signals_path=None,
+):
+    """Gaming mode: fuse signals + markers + weighted chat + optional HUD events.
+
+    Existing stream/default/card-show modes are unchanged. Spoilers / cutscenes are
+    down-ranked and flagged for review when the game preset requests it.
+    """
+    sys.path.insert(0, str(HERE))
+    from chat_scoring import analyze_chat_bursts, clamp_chat_lead
+    from markers import boost_candidates
+    from signals import build_signals, extract_signals, window_signal_score
+    from hud_events import hud_boost_for_peak
+
+    cfg = load_gaming_preset(game)
+    min_clip = float(cfg["clip_min"] if min_clip is None else min_clip)
+    max_clip = float(cfg["clip_max"] if max_clip is None else max_clip)
+    threshold = cfg["score_threshold"] if score_threshold is None else float(score_threshold)
+    lead = clamp_chat_lead(chat_lead if chat_lead is not None else cfg["chat_lead"],
+                           default=cfg["chat_lead"])
+
+    duration = probe_duration(video_path)
+    hop = 5
+    if chunk_duration and chunk_duration > 0:
+        hop = max(5, min(int(chunk_duration), 30))
+
+    print(
+        f"Gaming mode: game={cfg['game']}, lead={lead}s, "
+        f"clips={min_clip}-{max_clip}s, layout={cfg['layout']}",
+        file=sys.stderr,
+    )
+
+    # Signals
+    if signals is None:
+        if signals_path and Path(signals_path).exists():
+            signals = json.loads(Path(signals_path).read_text())
+        else:
+            try:
+                signals = extract_signals(video_path, weights=cfg["signal_weights"])
+            except Exception as exc:
+                print(f"Warning: signal extract failed ({exc}); using empty signals",
+                      file=sys.stderr)
+                signals = build_signals([], [], [], [], [], [], [], [], cfg["signal_weights"])
+
+    markers = markers or []
+    hud_list = []
+    if isinstance(hud_events, dict):
+        hud_list = hud_events.get("events") or []
+    elif isinstance(hud_events, list):
+        hud_list = hud_events
+
+    candidates = []
+
+    # Chat-weighted peaks
+    if chat_messages:
+        window_starts = list(range(0, max(1, int(duration - max_clip + 1)), hop))
+        chat_windows = analyze_chat_bursts(chat_messages, window_starts, max_clip)
+        for window in chat_windows:
+            if window["burst_score"] < threshold:
+                continue
+            peak = window["peak_time"]
+            start = max(0, peak - lead)
+            start = min(start, max(0, duration - min_clip))
+            end = min(start + max_clip, duration)
+            if end - start < min_clip:
+                continue
+            sig = window_signal_score(signals, start, end)
+            score = 0.55 * float(window["burst_score"]) / 4.0 + 0.45 * float(sig["score"])
+            candidates.append({
+                "start": round(start, 2),
+                "end": round(end, 2),
+                "duration": round(end - start, 2),
+                "score": round(score, 3),
+                "hook": f"Gaming chat burst at {int(window['start'])}s",
+                "reason": (
+                    f"Chat users={window['unique_users']}, "
+                    f"emote_w={window.get('mean_emote_weight', 0)}, "
+                    f"signals={sig['score']}"
+                ),
+                "method": "gaming-chat",
+                "peak_time": round(peak, 2),
+                "game": cfg["game"],
+                "needs_review": False,
+            })
+
+    # Signal-only peaks (always useful; fills gaps without chat)
+    secs = signals.get("seconds") or []
+    for i in range(0, max(1, int(duration - min_clip + 1)), hop):
+        start = float(i)
+        end = min(start + max_clip, duration)
+        if end - start < min_clip:
+            continue
+        sig = window_signal_score(signals, start, end)
+        if sig["score"] < threshold * 0.7:
+            continue
+        peak = sig["peak_t"]
+        # Chaos vs tips length for GTA-style presets
+        onset = float(sig.get("onset") or 0)
+        motion = float(sig.get("motion") or 0)
+        chaos = onset >= 0.35 or motion >= 0.35
+        if chaos:
+            clip_len = min(cfg["chaos_clip_max"], max(cfg["chaos_clip_min"], max_clip * 0.6))
+        else:
+            clip_len = min(cfg["tips_clip_max"], max(cfg["tips_clip_min"], min_clip * 1.5))
+        clip_len = max(min_clip, min(max_clip, clip_len))
+        snap_start = max(0.0, peak - lead)
+        snap_end = min(duration, snap_start + clip_len)
+        if snap_end - snap_start < min_clip:
+            continue
+        score = float(sig["score"])
+        needs_review = False
+        if sig["cutscene"] >= 0.5 or sig["letterbox"] >= 0.55:
+            score *= (1.0 - cfg["cutscene_penalty"])
+            needs_review = True
+        candidates.append({
+            "start": round(snap_start, 2),
+            "end": round(snap_end, 2),
+            "duration": round(snap_end - snap_start, 2),
+            "score": round(score, 3),
+            "hook": f"{'Chaos' if chaos else 'Moment'} at {int(peak)}s",
+            "reason": (
+                f"signals={sig['score']}, onset={onset}, motion={motion}"
+                + ("; cutscene/letterbox flagged" if needs_review else "")
+            ),
+            "method": "gaming-signals",
+            "peak_time": round(float(peak), 2),
+            "game": cfg["game"],
+            "needs_review": needs_review,
+            "clip_kind": "chaos" if chaos else "tips",
+        })
+
+    # Marker boosts
+    if markers:
+        candidates = boost_candidates(
+            candidates, markers,
+            window=cfg["marker_window"], max_boost=cfg["marker_boost"],
+        )
+
+    # HUD boosts / spoiler downrank
+    if hud_list:
+        enriched = []
+        for cand in candidates:
+            peak = cand.get("peak_time", (cand["start"] + cand["end"]) / 2)
+            boost, spoiler, nearby = hud_boost_for_peak(peak, hud_list)
+            row = dict(cand)
+            if spoiler and cfg.get("review_spoilers"):
+                row["score"] = round(float(row["score"]) * (1.0 - cfg["spoiler_penalty"]), 4)
+                row["needs_review"] = True
+                row["spoiler"] = True
+                row["reason"] = (row.get("reason") or "") + "; spoiler/cutscene HUD — review"
+            elif boost > 0:
+                row["score"] = round(float(row["score"]) + boost, 4)
+                row["hud_events"] = [e.get("type") for e in nearby[:4]]
+                row["reason"] = (row.get("reason") or "") + f"; hud+{boost:.2f}"
+            enriched.append(row)
+        candidates = enriched
+
+    # Prefer priority-tagged moments lightly when reason matches
+    for cand in candidates:
+        reason_l = (cand.get("reason") or "").lower() + " " + (cand.get("hook") or "").lower()
+        for pri in cfg.get("priorities") or []:
+            if pri.replace("_", " ") in reason_l or pri.replace("_", "") in reason_l.replace(" ", ""):
+                cand["score"] = round(float(cand["score"]) + 0.05, 4)
+
+    return finalize_highlights(
+        candidates, None if all_moments else top_n, overlap_threshold, threshold
     )
 
 
@@ -850,11 +1087,25 @@ def main():
     parser.add_argument("video", help="Input video file")
     parser.add_argument("--transcript", help="Word timings JSON (captions.py format)")
     parser.add_argument("--out", required=True, help="Output highlights JSON")
-    parser.add_argument("--mode", choices=["default", "stream", "card-show"], default="default",
-                       help="Detection mode: default, stream, or card-show")
-    parser.add_argument("--chat", help="Chat messages JSON for stream mode")
+    parser.add_argument("--mode", choices=["default", "stream", "card-show", "gaming"],
+                       default="default",
+                       help="Detection mode: default, stream, card-show, or gaming")
+    parser.add_argument("--chat", help="Chat messages JSON for stream / gaming mode")
+    parser.add_argument("--twitch-vod-chat", help="TwitchDownloaderCLI finished-VOD chat JSON")
     parser.add_argument("--speech-fallback", action="store_true",
                        help="Enable faster-whisper speech-lexicon fallback (stream mode)")
+    parser.add_argument("--game", default="any",
+                       choices=["gta", "fps", "battle-royale", "sports", "story", "any"],
+                       help="Gaming preset (gaming mode)")
+    parser.add_argument("--markers", help="Marker CSV / Twitch JSON / or markers.json")
+    parser.add_argument("--chat-lead", type=float, default=None,
+                       help="Seconds of lead-in before chat/signal peak (6-25; stream default 6)")
+    parser.add_argument("--layout", default=None,
+                       help="Preferred 9:16 layout name (recorded on gaming highlights)")
+    parser.add_argument("--facecam-rect", default=None,
+                       help="Manual facecam box x,y,w,h (passed through for clipping)")
+    parser.add_argument("--signals", help="Precomputed signals.json (gaming mode)")
+    parser.add_argument("--hud-events", help="Precomputed hud_events.json (gaming mode)")
     parser.add_argument("--min-clip", type=float, default=None,
                        help="Minimum clip duration in seconds")
     parser.add_argument("--max-clip", type=float, default=None,
@@ -894,11 +1145,84 @@ def main():
                 min_clip=args.min_clip,
                 max_clip=args.max_clip,
             )
+        elif args.mode == "gaming":
+            sys.path.insert(0, str(HERE))
+            from chat_scoring import load_chat_messages_any, parse_twitch_vod_chat, clamp_chat_lead
+            from markers import collect_markers, parse_marker_csv, parse_twitch_markers
+
+            chat_messages = None
+            if args.twitch_vod_chat:
+                chat_messages = parse_twitch_vod_chat(args.twitch_vod_chat)
+                print(f"Loaded {len(chat_messages)} Twitch VOD chat messages", file=sys.stderr)
+            elif args.chat:
+                chat_messages = load_chat_messages_any(args.chat)
+                print(f"Loaded {len(chat_messages)} chat messages", file=sys.stderr)
+
+            markers = []
+            if args.markers:
+                mp = Path(args.markers)
+                if mp.suffix.lower() == ".csv":
+                    markers = parse_marker_csv(mp)
+                elif mp.suffix.lower() in (".json", ".markers"):
+                    raw_m = json.loads(mp.read_text())
+                    if isinstance(raw_m, list) and raw_m and "position_seconds" in (raw_m[0] or {}):
+                        markers = parse_twitch_markers(mp)
+                    elif isinstance(raw_m, dict) and ("markers" in raw_m or "data" in raw_m):
+                        markers = parse_twitch_markers(mp)
+                    else:
+                        markers = raw_m if isinstance(raw_m, list) else raw_m.get("markers") or []
+                else:
+                    markers = collect_markers(csv_path=str(mp))
+            # Also pull OBS chapters + spoken cues when transcript given
+            markers = collect_markers(
+                video_path=args.video,
+                transcript_path=args.transcript,
+            ) + list(markers)
+
+            hud_doc = None
+            if args.hud_events and Path(args.hud_events).exists():
+                hud_doc = json.loads(Path(args.hud_events).read_text())
+
+            lead = clamp_chat_lead(args.chat_lead) if args.chat_lead is not None else None
+            highlights = detect_highlights_gaming_mode(
+                args.video,
+                chat_messages=chat_messages,
+                markers=markers,
+                hud_events=hud_doc,
+                game=args.game,
+                min_clip=args.min_clip,
+                max_clip=args.max_clip,
+                top_n=args.top_n,
+                chat_lead=lead,
+                overlap_threshold=args.overlap_threshold,
+                chunk_duration=args.chunk_duration,
+                all_moments=args.all_moments,
+                score_threshold=args.score_threshold,
+                signals_path=args.signals,
+            )
+            if args.layout:
+                for h in highlights:
+                    h["layout"] = args.layout
+            if args.facecam_rect:
+                for h in highlights:
+                    h["facecam_rect"] = args.facecam_rect
         elif args.mode == "stream":
             # Stream mode: chat bursts > RMS > speech-lexicon
+            # Keep hardcoded 6s lead-in inside detect_highlights_stream_mode for BC.
+            # Optional --chat-lead is applied only when explicitly provided.
             chat_messages = None
-            if args.chat:
-                chat_messages = load_chat_messages(args.chat)
+            if args.twitch_vod_chat:
+                sys.path.insert(0, str(HERE))
+                from chat_scoring import parse_twitch_vod_chat
+                chat_messages = parse_twitch_vod_chat(args.twitch_vod_chat)
+                print(f"Loaded {len(chat_messages)} Twitch VOD chat messages", file=sys.stderr)
+            elif args.chat:
+                try:
+                    sys.path.insert(0, str(HERE))
+                    from chat_scoring import load_chat_messages_any
+                    chat_messages = load_chat_messages_any(args.chat)
+                except Exception:
+                    chat_messages = load_chat_messages(args.chat)
                 print(f"Loaded {len(chat_messages)} chat messages", file=sys.stderr)
 
             min_clip = 10 if args.min_clip is None else args.min_clip
@@ -917,6 +1241,7 @@ def main():
                 all_moments=args.all_moments,
                 score_threshold=threshold,
                 lexicon_extra=extra,
+                chat_lead=args.chat_lead,
             )
         else:
             # Default mode: transcript-based

@@ -108,6 +108,13 @@ CAPABILITIES = [
         "reference": "references/clipping.md",
     },
     {
+        "name": "Gaming / VOD highlight clipper",
+        "description": "Signals + markers + weighted chat + 9:16 layouts (GTA 6 presets, facecam layouts)",
+        "template": None,  # clipping.py --mode gaming workflow
+        "example": None,  # No single example file
+        "reference": "references/clipping-gaming.md",
+    },
+    {
         "name": "Whatnot / card-show highlight clipper",
         "description": "Weekly card-show recording → 9:16 pull clips + optional stitched sizzle (lexicon + baseline energy, no chat required)",
         "template": None,  # clipping.py --mode card-show workflow
@@ -137,10 +144,10 @@ CAPABILITIES = [
     },
     {
         "name": "Stream highlights and gaming clips",
-        "description": "Extract vertical 9:16 highlights from live streams or VODs with chat-burst analysis",
-        "template": None,  # stream-highlights mode in clipping.py
+        "description": "Extract vertical 9:16 highlights from live streams or VODs with chat-burst analysis or gaming signal fusion",
+        "template": None,  # stream-highlights / gaming modes in clipping.py
         "example": None,  # No preview (user content)
-        "reference": "references/clipping.md",
+        "reference": "references/clipping-gaming.md",
     },
 ]
 

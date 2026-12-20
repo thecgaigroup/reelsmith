@@ -232,6 +232,23 @@ python3 scripts/clipping.py process show.mp4 \
   --framing card
 ```
 
+## Gaming Mode (v5.13.0)
+
+Signal fusion + markers + weighted chat + 9:16 layouts (GTA 6 / open-world presets included). See **`references/clipping-gaming.md`** and **`references/reframing-layouts.md`**.
+
+```bash
+python3 scripts/clipping.py process vod.mp4 \
+  --out output/gta_clips \
+  --mode gaming \
+  --game gta \
+  --layout facecam-overlay \
+  --chat chat.json \
+  --markers markers.csv \
+  --chat-lead 8
+```
+
+New helpers: `scripts/signals.py`, `scripts/markers.py`, `scripts/layouts.py`, optional `scripts/hud_events.py`. Stream-highlights / card-show / default CLI defaults stay backward-compatible (`--chat-lead` defaults to 6 s for stream-highlights when omitted).
+
 ## Stream-Highlights Mode (v5.5.0)
 
 v5.5.0 adds stream-highlights mode for live streams and gaming VODs with chat-burst analysis.
