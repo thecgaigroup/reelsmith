@@ -19,14 +19,19 @@ Every example was rendered end to end on Linux before packaging.
 | **Slide presentations and kiosk loops** — Animated decks for talks, booths, or continuous display | <img src="examples/previews/slides-presentation-16x9.gif" width="120" alt="Slide presentations and kiosk loops"> |
 | **Feature explainers with narration** — Product walkthroughs with voiceover and auto-generated captions | <img src="examples/previews/feature-explainer-1x1.gif" width="120" alt="Feature explainers with narration"> |
 | **Educational explainers with charts and timelines** — Signal Shorts format explainers with visual data, maps, and timelines | See references/explainer-format-signal-shorts.md |
-| **Vertical clips from long-form video** — Extract face-tracked highlight moments from talking-head content for Reels, Shorts, TikTok | See references/clipping.md |
-| **Whatnot / card-show highlight clipper** — Weekly card-show recording → 9:16 pull clips + optional stitched sizzle (no chat required) | See references/card-show.md |
 | **Client sizzle reels and awards cuts** — Production-quality cuts from real footage with beat-synced kinetic type | See references/client-sizzle.md |
 | **CapCut-style beat-cut recaps (option)** — Fast 9:16 cuts from phone clips and photos on one steady track, no text or VO | See references/capcut-style.md |
+| **Vertical clips from long-form video** — Extract face-tracked highlight moments from talking-head content for Reels, Shorts, TikTok | See references/clipping.md |
+| **Stream highlights from live streams and VODs** — Chat-burst scoring, URL input (yt-dlp), facecam-aware crop, profanity masking, optional models | See references/clipping.md |
+| **Gaming / VOD highlight clipper** — Signals + markers + weighted chat + 9:16 layouts (GTA 6 presets, facecam layouts) | See references/clipping-gaming.md |
+| **Whatnot / card-show highlight clipper** — Weekly card-show recording → 9:16 pull clips + optional stitched sizzle (lexicon + baseline energy, no chat required) | See references/card-show.md |
 | **Scoring & sound design (Cue)** — Compose original music synchronized to picture with dialogue ducking and mix QC | See references/scoring-workflow.md |
 | **Procedural music bed (music-skill)** — Optional zero-cost royalty-safe bed: editable MIDI composed to CC0/free instruments and stems (no paid AI audio) | See references/procedural-music.md |
+| **Update Reelsmith** — Check for and install newer versions of Reelsmith | See python3 scripts/doctor.py |
+| **Stream highlights and gaming clips** — Extract vertical 9:16 highlights from live streams or VODs with chat-burst analysis or gaming signal fusion | See references/clipping-gaming.md |
 
 Everything works free and offline. Optional API keys add features: a **Pexels** key unlocks high-quality stock photos and videos. Run `python3 scripts/capabilities.py` to see what's available.
+
 
 ## Examples
 
@@ -45,9 +50,9 @@ Click a preview to open the full MP4 (with sound). All of these were rendered by
 - `references/`: brand kit, capabilities and keys, templates, scriptwriting, voiceover, music, stock media,
   captions, platform specs, loudness and accessibility, motion design (showreel kinetic type, taste numbers, and motion grammar), kinetic type recipes,
   transitions, music (beat grid, cue sheet, launch sync taps and bed-relative levels), review and QA, YouTube publishing, HyperFrames (harness: reference, then data, then motion), Remotion, AI generation (quotes only), helpers,
-  client sizzle, brand QA, storyboard (the frame-numbered BRIEF), the optional offline finish pass (`finish-pass.md`), the optional Cue scoring and sound-design lane (`scoring-workflow.md`, v5.9.0), the Whatnot / card-show highlight clipper (`card-show.md`, v5.10.0), the optional procedural music-skill bed lane (`procedural-music.md`, v5.11.0), and pace / decoded-export QA (`pace_review.py`, v5.12.0). House launch recipes live in `references/templates.md`.
+  client sizzle, brand QA, storyboard (the frame-numbered BRIEF), the optional offline finish pass (`finish-pass.md`), the optional Cue scoring and sound-design lane (`scoring-workflow.md`, v5.9.0), the Whatnot / card-show highlight clipper (`card-show.md`, v5.10.0), the optional procedural music-skill bed lane (`procedural-music.md`, v5.11.0), pace / decoded-export QA (`pace_review.py`, v5.12.0), and gaming clipping (`clipping-gaming.md`, layouts in `reframing-layouts.md`, v5.13.0). House launch recipes live in `references/templates.md`.
 - `scripts/`: `capabilities.py`, `doctor.py`, `brand.py`, `reelsmith.py`, `script_lint.py`, `beats.py`, `stock.py`, `captions.py`,
-  `review.py`, `pace_review.py`, `export.py`, `youtube_prep.py`, `clipping.py`, `finish_pass.py`, `sfx_cues.py`, `procedural_music.py`, `presets.json`. Python 3.10+ standard library; Pillow and librosa optional.
+  `review.py`, `pace_review.py`, `export.py`, `youtube_prep.py`, `clipping.py`, `signals.py`, `markers.py`, `layouts.py`, `hud_events.py`, `finish_pass.py`, `sfx_cues.py`, `procedural_music.py`, `presets.json`. Python 3.10+ standard library; Pillow and librosa optional.
 - `templates/`: product-launch, event-recap, testimonial, countdown-teaser, stat-callout, slides-presentation
   (kiosk loop), howto-tutorial (HyperFrames), feature-explainer (Remotion). Each has a working `sample.json`.
   `_media/` holds free placeholder images (credited).

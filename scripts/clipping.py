@@ -5,6 +5,9 @@
   clipping.py process VIDEO --out DIR --mode stream-highlights [--chat chat.json]
   clipping.py process VIDEO_OR_FOLDER --out DIR --mode card-show --all-moments --sizzle
       [--framing card] [--clean-voice] [--vo none|kokoro]
+  clipping.py process VIDEO --out DIR --mode gaming --game gta
+      [--chat chat.json] [--twitch-vod-chat vod.json] [--markers markers.csv]
+      [--layout facecam-overlay] [--facecam-rect x,y,w,h] [--chat-lead 8]
 
 Workflow (default):
 1. Transcribe video (reuses parakeet/WhisperX if available)
@@ -16,6 +19,9 @@ Workflow (default):
 
 Card-show mode: lexicon + baseline-relative energy → clips/ + moments.json + optional sizzle/.
 See references/card-show.md.
+
+Gaming mode: signals + markers + weighted chat + 9:16 layouts (incl. GTA 6 presets).
+See references/clipping-gaming.md and references/reframing-layouts.md.
 
 Output structure:
   OUTPUT_DIR/
@@ -471,7 +477,8 @@ def process_stream_highlights(video_source, output_dir, chat_json=None,
                               chunk_duration=90, rights_confirmed=False,
                               profanity_mask=True, framing="face",
                               all_moments=False, score_threshold=None,
-                              speech_fallback=False):
+                              speech_fallback=False, chat_lead=None,
+                              twitch_vod_chat=None):
     """Process stream in chunks for highlight detection.
 
     Stream-highlights mode:
@@ -479,7 +486,7 @@ def process_stream_highlights(video_source, output_dir, chat_json=None,
     - Uses chat burst analysis (if chat_json provided)
     - Falls back to RMS loudness analysis (baseline-relative)
     - Optional speech-lexicon fallback
-    - 6-second lead-in before peaks
+    - 6-second lead-in before peaks (override with --chat-lead 6-25)
     - stream-pop captions with profanity masking
     - Facecam-aware crop (YuNet/YOLOX if available)
 
@@ -497,6 +504,8 @@ def process_stream_highlights(video_source, output_dir, chat_json=None,
         all_moments: Keep every qualifying moment
         score_threshold: Optional minimum score
         speech_fallback: Enable speech-lexicon fallback
+        chat_lead: Optional lead-in override (default 6s inside highlights)
+        twitch_vod_chat: TwitchDownloaderCLI finished-VOD chat JSON
 
     Returns:
         Summary dict
@@ -539,7 +548,10 @@ def process_stream_highlights(video_source, output_dir, chat_json=None,
         highlights_cmd.extend(["--score-threshold", str(score_threshold)])
     if speech_fallback:
         highlights_cmd.append("--speech-fallback")
-
+    if chat_lead is not None:
+        highlights_cmd.extend(["--chat-lead", str(chat_lead)])
+    if twitch_vod_chat:
+        highlights_cmd.extend(["--twitch-vod-chat", str(twitch_vod_chat)])
     if chat_json:
         highlights_cmd.extend(["--chat", str(chat_json)])
 
@@ -911,17 +923,216 @@ def process_card_show(video_source, output_dir, transcript_path=None,
     return summary
 
 
+def process_gaming(video_source, output_dir, chat_json=None, transcript_path=None,
+                   min_clip=None, max_clip=None, top_n=5, chunk_duration=90,
+                   rights_confirmed=False, profanity_mask=True, game="any",
+                   markers_path=None, layout=None, facecam_rect=None,
+                   chat_lead=None, twitch_vod_chat=None, all_moments=False,
+                   score_threshold=None, run_hud=False):
+    """Gaming highlight clipper: signals + markers + weighted chat + 9:16 layouts.
+
+    Writes signals.json, markers.json, optional hud_events.json, highlights.json,
+    and layout-composited clips. Spoilers / cutscenes are flagged needs_review.
+    """
+    output_dir = Path(output_dir)
+    output_dir.mkdir(parents=True, exist_ok=True)
+
+    if isinstance(video_source, str) and video_source.startswith(("http://", "https://")):
+        video_path = fetch_stream_url(video_source, rights_confirmed)
+    else:
+        video_path = video_source
+
+    sys.path.insert(0, str(HERE))
+    from highlights import load_gaming_preset
+    from layouts import LAYOUTS, apply_layout, detect_facecam_box
+
+    cfg = load_gaming_preset(game)
+    layout = layout or cfg.get("layout") or "facecam-overlay"
+    if layout not in LAYOUTS:
+        print(f"Warning: unknown layout {layout!r}, using facecam-overlay", file=sys.stderr)
+        layout = "facecam-overlay"
+
+    min_clip = cfg["clip_min"] if min_clip is None else min_clip
+    max_clip = cfg["clip_max"] if max_clip is None else max_clip
+
+    print(f"Processing gaming: {video_path}", file=sys.stderr)
+    print(f"Mode: gaming game={cfg['game']} layout={layout}", file=sys.stderr)
+
+    # Signals
+    signals_json = output_dir / "signals.json"
+    run_cmd([
+        "python3", str(HERE / "signals.py"), "extract",
+        str(video_path), "--out", str(signals_json),
+    ], check=False)
+    if not signals_json.exists():
+        signals_json.write_text(json.dumps({"duration": 0, "seconds": []}, indent=2))
+
+    # Markers
+    markers_json = output_dir / "markers.json"
+    markers_cmd = [
+        "python3", str(HERE / "markers.py"), "parse",
+        "--video", str(video_path),
+        "--out", str(markers_json),
+    ]
+    if markers_path:
+        mp = Path(markers_path)
+        if mp.suffix.lower() == ".csv":
+            markers_cmd.extend(["--csv", str(mp)])
+        else:
+            markers_cmd.extend(["--twitch", str(mp)])
+    if transcript_path:
+        markers_cmd.extend(["--transcript", str(transcript_path)])
+    run_cmd(markers_cmd, check=False)
+
+    # Optional HUD OCR
+    hud_json = output_dir / "hud_events.json"
+    if run_hud:
+        run_cmd([
+            "python3", str(HERE / "hud_events.py"), "detect",
+            str(video_path), "--game", cfg["game"],
+            "--out", str(hud_json),
+        ], check=False)
+
+    # Facecam
+    facecam_info = detect_facecam_box(video_path, manual_rect=facecam_rect)
+    (output_dir / "facecam.json").write_text(json.dumps(facecam_info, indent=2))
+    fc_rect = facecam_info.get("rect_px")
+
+    # Highlights
+    highlights_json = output_dir / "highlights.json"
+    hcmd = [
+        "python3", str(HERE / "highlights.py"), "detect",
+        str(video_path),
+        "--out", str(highlights_json),
+        "--mode", "gaming",
+        "--game", cfg["game"],
+        "--min-clip", str(min_clip),
+        "--max-clip", str(max_clip),
+        "--top-n", str(top_n),
+        "--chunk-duration", str(chunk_duration),
+        "--signals", str(signals_json),
+        "--layout", layout,
+    ]
+    if facecam_rect:
+        hcmd.extend(["--facecam-rect", str(facecam_rect)])
+    if all_moments:
+        hcmd.append("--all-moments")
+    if score_threshold is not None:
+        hcmd.extend(["--score-threshold", str(score_threshold)])
+    if chat_lead is not None:
+        hcmd.extend(["--chat-lead", str(chat_lead)])
+    if chat_json:
+        hcmd.extend(["--chat", str(chat_json)])
+    if twitch_vod_chat:
+        hcmd.extend(["--twitch-vod-chat", str(twitch_vod_chat)])
+    if markers_path:
+        hcmd.extend(["--markers", str(markers_path)])
+    if transcript_path:
+        hcmd.extend(["--transcript", str(transcript_path)])
+    if hud_json.exists():
+        hcmd.extend(["--hud-events", str(hud_json)])
+    run_cmd(hcmd)
+
+    highlights = json.loads(highlights_json.read_text()) if highlights_json.exists() else []
+    print(f"Found {len(highlights)} gaming highlights", file=sys.stderr)
+
+    results = []
+    review_flags = 0
+    for i, highlight in enumerate(highlights, 1):
+        clip_dir = output_dir / f"clip_{i:03d}"
+        clip_dir.mkdir(parents=True, exist_ok=True)
+        start = highlight["start"]
+        end = highlight["end"]
+        raw_clip = clip_dir / "raw.mp4"
+        extract_clip(video_path, start, end, raw_clip)
+
+        out_clip = clip_dir / "video.mp4"
+        clip_layout = highlight.get("layout") or layout
+        try:
+            geo = apply_layout(
+                raw_clip, out_clip, clip_layout,
+                facecam_rect=highlight.get("facecam_rect") or fc_rect,
+                punch_peak_t=highlight.get("peak_time"),
+                clip_start=start,
+            )
+            (clip_dir / "layout.json").write_text(json.dumps(geo, indent=2))
+        except SystemExit:
+            # Fall back to blur-fit via existing helper
+            apply_blur_fit(raw_clip, out_clip)
+
+        if highlight.get("needs_review") or highlight.get("spoiler"):
+            review_flags += 1
+            (clip_dir / "NEEDS_REVIEW.txt").write_text(
+                "Flagged for human review (cutscene/spoiler/policy).\n"
+                + (cfg.get("policy_note") or "")
+                + "\n"
+            )
+
+        # Captions optional (reuse stream path lightly)
+        if transcript_path and Path(transcript_path).exists():
+            words = json.loads(Path(transcript_path).read_text())
+            if isinstance(words, dict):
+                words = words.get("words") or []
+            clip_words = [w for w in words if start <= float(w.get("start", -1)) < end]
+            shifted = shift_captions(clip_words, start)
+            if shifted:
+                words_path = clip_dir / "words.json"
+                if profanity_mask:
+                    from profanity_mask import mask_profanity_in_words
+                    shifted = mask_profanity_in_words(shifted, enabled=True)
+                words_path.write_text(json.dumps(shifted, indent=2))
+
+        results.append({
+            "clip_dir": str(clip_dir),
+            "highlight": highlight,
+            "video": str(out_clip),
+            "method": highlight.get("method", "gaming"),
+            "needs_review": bool(highlight.get("needs_review") or highlight.get("spoiler")),
+        })
+
+    summary = {
+        "source_video": str(video_path),
+        "mode": "gaming",
+        "game": cfg["game"],
+        "layout": layout,
+        "chunk_duration": chunk_duration,
+        "highlights_count": len(highlights),
+        "clips_processed": len(results),
+        "clips_failed": 0,
+        "needs_review": review_flags,
+        "policy_note": cfg.get("policy_note"),
+        "clips": results,
+    }
+    (output_dir / "summary.json").write_text(json.dumps(summary, indent=2))
+    print(f"\nGaming processing complete: {len(results)} clips "
+          f"({review_flags} need review)", file=sys.stderr)
+    return summary
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__,
                                    formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("action", choices=["process"], help="Action to perform")
     parser.add_argument("video", help="Input video file, folder of clips, or URL")
     parser.add_argument("--out", required=True, help="Output directory")
-    parser.add_argument("--mode", choices=["default", "stream-highlights", "card-show"],
+    parser.add_argument("--mode", choices=["default", "stream-highlights", "card-show", "gaming"],
                        default="default",
-                       help="Processing mode: default, stream-highlights, or card-show")
+                       help="Processing mode: default, stream-highlights, card-show, or gaming")
     parser.add_argument("--transcript", help="Pre-existing transcript JSON (words.json format)")
-    parser.add_argument("--chat", help="Chat messages JSON for stream mode")
+    parser.add_argument("--chat", help="Chat messages JSON for stream / gaming mode")
+    parser.add_argument("--twitch-vod-chat", help="TwitchDownloaderCLI finished-VOD chat JSON")
+    parser.add_argument("--game", default="any",
+                       choices=["gta", "fps", "battle-royale", "sports", "story", "any"],
+                       help="Gaming preset (gaming mode)")
+    parser.add_argument("--markers", help="Marker CSV or Twitch marker JSON")
+    parser.add_argument("--layout", default=None,
+                       help="9:16 layout (facecam-top/bottom/overlay, gameplay-only, …)")
+    parser.add_argument("--facecam-rect", default=None,
+                       help="Manual facecam box x,y,w,h (pixels or 0-1)")
+    parser.add_argument("--chat-lead", type=float, default=None,
+                       help="Lead-in seconds before peak (6-25; stream default 6)")
+    parser.add_argument("--hud", action="store_true",
+                       help="Enable optional HUD OCR (requires Tesseract)")
     parser.add_argument("--rights-confirmed", action="store_true",
                        help="Confirm you have rights to use this content (required for URLs)")
     parser.add_argument("--chunk-duration", type=int, default=90,
@@ -984,6 +1195,31 @@ def main():
                 music=args.music,
                 rights_confirmed=args.rights_confirmed,
             )
+        elif args.mode == "gaming":
+            if args.video.startswith(("http://", "https://")) and not args.rights_confirmed:
+                print("ERROR: --rights-confirmed required for URL input", file=sys.stderr)
+                sys.exit(1)
+            summary = process_gaming(
+                args.video,
+                args.out,
+                chat_json=args.chat,
+                transcript_path=args.transcript,
+                min_clip=args.min_clip,
+                max_clip=args.max_clip,
+                top_n=args.top_n,
+                chunk_duration=args.chunk_duration,
+                rights_confirmed=args.rights_confirmed,
+                profanity_mask=profanity_mask,
+                game=args.game,
+                markers_path=args.markers,
+                layout=args.layout,
+                facecam_rect=args.facecam_rect,
+                chat_lead=args.chat_lead,
+                twitch_vod_chat=args.twitch_vod_chat,
+                all_moments=args.all_moments,
+                score_threshold=args.score_threshold,
+                run_hud=args.hud,
+            )
         elif args.mode == "stream-highlights":
             # Stream-highlights mode
             if args.video.startswith(("http://", "https://")) and not args.rights_confirmed:
@@ -1006,6 +1242,8 @@ def main():
                 all_moments=args.all_moments,
                 score_threshold=args.score_threshold,
                 speech_fallback=args.speech_fallback,
+                chat_lead=args.chat_lead,
+                twitch_vod_chat=args.twitch_vod_chat,
             )
         else:
             # Default mode (existing)

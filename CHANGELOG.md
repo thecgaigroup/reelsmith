@@ -5,6 +5,27 @@ All notable changes to Reelsmith will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [5.13.0] - 2026-12-20
+
+### Added
+
+- **Gaming clipping mode (`--mode gaming`)** — Signal fusion + markers + weighted chat + 9:16 layouts for VODs / streams:
+  - `scripts/signals.py` — per-second `signals.json` (loudness jumps, 2–4 kHz voice band, onset density, motion, flash, scene cuts, letterbox/cutscene); FFmpeg + stdlib by default; NumPy/OpenCV optional
+  - `scripts/markers.py` — OBS chapters, marker CSV, Twitch marker exports, spoken “clip it” cues; boosts nearby candidates
+  - `scripts/layouts.py` — `facecam-top|bottom|overlay`, `gameplay-only`, `split-2up`, `stacked-2speaker`, `blur-fit`, `face`; facecam auto-detect + `--facecam-rect`; HUD-safe crops; safe-zone warnings; punch-in zoom helper
+  - `scripts/hud_events.py` — optional Tesseract OCR HUD events (graceful no-op when missing); spoiler/cutscene flags
+  - `gaming.<game>` presets in `presets.json` (`gta`, `fps`, `battle-royale`, `sports`, `story`, `any`) — GTA / open-world ranks chases/crashes/ragdoll/wanted/NPC chaos; 12–25 s chaos / 25–45 s tips; cutscenes & spoilers down-ranked and flagged for review
+  - CLI: `--game`, `--markers`, `--layout`, `--facecam-rect`, `--chat-lead` (6–25 s), `--twitch-vod-chat`, `--hud`
+- **Chat scoring** — Per-emote/keyword weights (`KEKW`, `OMEGALUL`, `LULW`, `PogChamp`/`POG`, `CLIP IT`, `W`, `!clip`); TwitchDownloaderCLI finished-VOD chat JSON parser (emotes fields)
+- **Docs** — `references/clipping-gaming.md`, `references/reframing-layouts.md`; updates to `clipping.md`, SKILL route table, `capabilities_menu.py`
+- **Tests** — `scripts/test_gaming_clipping.py` (offline mocks/fixtures); wired into `.github/workflows/ci.yml`
+
+### Notes
+
+- `default`, `stream-highlights`, and `card-show` CLI defaults and outputs remain backward-compatible. Stream-highlights keeps a **6 s** chat lead-in unless `--chat-lead` is set.
+- No new required heavy dependencies. OCR / OpenCV / NumPy stay optional.
+- Strictly MIT/Apache/BSD/Unlicense techniques; no AGPL or noncommercial code copied.
+
 ## [5.12.0] - 2026-12-20
 
 ### Added

@@ -400,5 +400,150 @@
    "raw",
    "slab"
   ]
+ },
+ "gaming": {
+  "label": "Gaming / VOD highlight defaults",
+  "score_threshold": 0.4,
+  "chat_lead": 8.0,
+  "marker_window": 8.0,
+  "marker_boost": 0.35,
+  "default_layout": "facecam-overlay",
+  "default_game": "any",
+  "signal_weights": {
+   "loudness_jump": 0.2,
+   "voice_band": 0.1,
+   "onset": 0.3,
+   "motion": 0.25,
+   "flash": 0.1,
+   "scene_cut": 0.05
+  },
+  "games": {
+   "gta": {
+    "label": "GTA 6 / open-world (Rockstar-style)",
+    "aliases": ["gta6", "gta-6", "gta5", "gtav", "open-world"],
+    "clip_min": 12.0,
+    "clip_max": 45.0,
+    "chaos_clip_min": 12.0,
+    "chaos_clip_max": 25.0,
+    "tips_clip_min": 25.0,
+    "tips_clip_max": 45.0,
+    "layout": "facecam-overlay",
+    "chat_lead": 8.0,
+    "score_threshold": 0.38,
+    "priorities": [
+     "chase",
+     "crash",
+     "ragdoll",
+     "wanted_escalation",
+     "npc_chaos"
+    ],
+    "downrank": ["cutscene", "spoiler", "story_banner"],
+    "review_spoilers": true,
+    "policy_note": "Flag cutscenes and story spoilers for human review; do not auto-publish cinematic story beats (Rockstar creator policy).",
+    "signal_weights": {
+     "loudness_jump": 0.15,
+     "voice_band": 0.1,
+     "onset": 0.35,
+     "motion": 0.3,
+     "flash": 0.05,
+     "scene_cut": 0.05
+    },
+    "cutscene_penalty": 0.75,
+    "spoiler_penalty": 0.85
+   },
+   "fps": {
+    "label": "FPS / arena shooters",
+    "clip_min": 10.0,
+    "clip_max": 30.0,
+    "layout": "facecam-top",
+    "chat_lead": 6.0,
+    "score_threshold": 0.4,
+    "priorities": ["multi_kill", "clutch", "ace", "explosion"],
+    "downrank": ["cutscene"],
+    "signal_weights": {
+     "loudness_jump": 0.15,
+     "voice_band": 0.1,
+     "onset": 0.4,
+     "motion": 0.2,
+     "flash": 0.1,
+     "scene_cut": 0.05
+    }
+   },
+   "battle-royale": {
+    "label": "Battle royale",
+    "clip_min": 12.0,
+    "clip_max": 40.0,
+    "layout": "facecam-overlay",
+    "chat_lead": 8.0,
+    "score_threshold": 0.4,
+    "priorities": ["zone_fight", "elimination", "victory", "third_party"],
+    "downrank": ["lobby", "cutscene"],
+    "signal_weights": {
+     "loudness_jump": 0.2,
+     "voice_band": 0.15,
+     "onset": 0.3,
+     "motion": 0.25,
+     "flash": 0.05,
+     "scene_cut": 0.05
+    }
+   },
+   "sports": {
+    "label": "Sports / racing",
+    "clip_min": 10.0,
+    "clip_max": 35.0,
+    "layout": "gameplay-only",
+    "chat_lead": 6.0,
+    "score_threshold": 0.4,
+    "priorities": ["goal", "crash", "overtake", "buzzer"],
+    "downrank": ["replay_menu"],
+    "signal_weights": {
+     "loudness_jump": 0.25,
+     "voice_band": 0.2,
+     "onset": 0.2,
+     "motion": 0.25,
+     "flash": 0.05,
+     "scene_cut": 0.05
+    }
+   },
+   "story": {
+    "label": "Story / single-player cinematic",
+    "clip_min": 15.0,
+    "clip_max": 45.0,
+    "layout": "blur-fit",
+    "chat_lead": 10.0,
+    "score_threshold": 0.45,
+    "priorities": ["boss", "choice", "reveal"],
+    "downrank": ["cutscene", "spoiler"],
+    "review_spoilers": true,
+    "cutscene_penalty": 0.9,
+    "spoiler_penalty": 0.9,
+    "signal_weights": {
+     "loudness_jump": 0.2,
+     "voice_band": 0.25,
+     "onset": 0.15,
+     "motion": 0.2,
+     "flash": 0.1,
+     "scene_cut": 0.1
+    }
+   },
+   "any": {
+    "label": "Generic gaming",
+    "clip_min": 12.0,
+    "clip_max": 35.0,
+    "layout": "facecam-overlay",
+    "chat_lead": 8.0,
+    "score_threshold": 0.4,
+    "priorities": ["chaos", "reaction", "clip_request"],
+    "downrank": ["cutscene", "spoiler"],
+    "signal_weights": {
+     "loudness_jump": 0.2,
+     "voice_band": 0.1,
+     "onset": 0.3,
+     "motion": 0.25,
+     "flash": 0.1,
+     "scene_cut": 0.05
+    }
+   }
+  }
  }
 }
