@@ -115,6 +115,20 @@ CAPABILITIES = [
         "reference": "references/clipping-gaming.md",
     },
     {
+        "name": "Podcast / interview clipper",
+        "description": "Semantic hook/arc scoring, mid-sentence guard, optional active-speaker layouts (stacked-2speaker / face)",
+        "template": None,  # clipping.py --mode podcast workflow
+        "example": None,  # No single example file
+        "reference": "references/clipping-social-campaigns.md",
+    },
+    {
+        "name": "Social-campaign clipper",
+        "description": "Campaign brief + 3-hook A/B matrix + multi-aspect exports + campaign_manifest.json",
+        "template": None,  # clipping.py --mode social-campaign workflow
+        "example": None,  # No single example file
+        "reference": "references/clipping-social-campaigns.md",
+    },
+    {
         "name": "Whatnot / card-show highlight clipper",
         "description": "Weekly card-show recording → 9:16 pull clips + optional stitched sizzle (lexicon + baseline energy, no chat required)",
         "template": None,  # clipping.py --mode card-show workflow

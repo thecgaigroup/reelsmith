@@ -545,5 +545,31 @@
     }
    }
   }
+ },
+ "podcast": {
+  "label": "Podcast / interview semantic clipping",
+  "score_threshold": 0.42,
+  "clip_min": 12.0,
+  "clip_max": 45.0,
+  "hook_window_s": 2.5,
+  "default_layout": "stacked-2speaker",
+  "layouts": ["stacked-2speaker", "split-2up", "face"],
+  "asd": "off",
+  "llm_rerank": "none",
+  "keep_pause_under_s": 0.35,
+  "dead_air": "ffmpeg-silencedetect"
+ },
+ "social_campaign": {
+  "label": "Social campaign clipping (brief + 3-hook A/B + multi-aspect)",
+  "score_threshold": 0.45,
+  "clip_min": 10.0,
+  "clip_max": 35.0,
+  "hooks": 3,
+  "aspects": ["9:16", "4:5", "1:1", "16:9"],
+  "default_layout": "face",
+  "llm_rerank": "none",
+  "asd": "off",
+  "disclosure_from_frame_0": true,
+  "music_rule": "licensed_or_none"
  }
 }

@@ -1250,6 +1250,23 @@ vendored. Optional accelerators:
 TwitchDownloaderCLI is **not** bundled; Reelsmith only parses its finished-VOD
 chat JSON export format when the user supplies a file.
 
+## Podcast / social-campaign clipping (v5.14.0)
+
+Heuristic semantic segmentation, hook scoring, arc completeness, virtual-camera
+EMA/hysteresis, and campaign brief validation are original Reelsmith code
+(standard DSP / editing practices). No third-party application source was
+vendored. Optional integrations (invoke when already installed; never copied):
+
+- **FFmpeg silencedetect** — default dead-air detection (external binary; LGPL/GPL
+  depending on build; not vendored)
+- **Silero VAD** (MIT) — optional voice-activity path when the user has a local
+  install; Reelsmith does not vendor weights or auto-download models
+- **LR-ASD** (MIT) — optional active-speaker backend via `--asd lr-asd`; graceful
+  fallback to the lightweight heuristic when missing. **No AGPL ASD code** is
+  copied or vendored.
+- **Ollama** (MIT) — optional `--llm-rerank ollama` local rubric hook; default
+  path is `$0` heuristics with `none`
+
 ## Optional Dependencies for stream-highlights Mode
 
 ### yt-dlp
