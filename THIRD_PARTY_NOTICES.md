@@ -85,6 +85,49 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
+## music-skill
+
+Optional procedural music-bed lane documents and bridges to [music-skill](https://github.com/owoevan-dev/music-skill) by owoevan-dev / music-skill contributors.
+
+**Source commit:** f0119d180b793308b0fe7889d11791c54cd4b243 (v0.16.1, read 2026-12-20)
+
+**Files / guidance adapted (no sound banks or renderer vendored):**
+- `references/procedural-music.md` — when-to-use, install check, cue-sheet → brief mapping, stem ducking handoff, loudness/`review`/`analyze` notes, and licensing summary grounded in music-skill's README, `skills/music-production/SKILL.md`, `references/commands.md`, `references/setup.md`, `references/film-score.md`, and `references/sources-and-rights.md`
+- `scripts/procedural_music.py` — detects a local `studio.py` entrypoint and emits briefs that name only real music-skill commands (`start`, `validate`, `review`, `round`, `render`, `analyze`, `doctor`, `words`, `export-midi`, …)
+
+**What was NOT adapted (intentionally excluded):**
+- Sound banks, FluidSynth/FFmpeg/Surge runtime blobs, and `fetch_soundbanks.py` downloads
+- Automatic plugin install (`plugin add --yes`, `install … --yes`, `plugin enable --code`)
+- Vendoring `musiclib/` or shipping a copy of `studio.py` inside Reelsmith
+
+**License (MIT):**
+
+```
+MIT License
+
+Copyright (c) 2026 music-skill contributors
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
+
+Optional sound banks installed by music-skill keep their own licences (typically CC0 / free-for-any-use / public domain for banks the setup offers; MS Basic is MIT). See upstream `sources-and-rights.md`. GPL programs used by music-skill (e.g. Surge XT, FFmpeg) cover those programs, not audio that passes through them.
+
 ## HyperFrames
 
 Techniques adapted from [HyperFrames](https://github.com/heygen-com/hyperframes) by HeyGen.

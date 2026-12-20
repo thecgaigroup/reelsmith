@@ -5,6 +5,22 @@ All notable changes to Reelsmith will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [5.11.0] - 2026-12-20
+
+### Added
+
+- **Procedural music bed lane (music-skill)** — Optional, zero-cost, royalty-safe bed source integrated with [owoevan-dev/music-skill](https://github.com/owoevan-dev/music-skill) (MIT; *"Don't generate it. Compose it."*):
+  - **Docs** (`references/procedural-music.md`) — When to use vs stock / Cue / `beats.py synth` / paid AI music; install & setup check; mapping a Reelsmith frame-numbered cue sheet + BPM / launch sync taps into a music-skill brief; stem ducking under VO / card-show live hype; loudness (−14 LUFS / ≤ −1.5 dBTP) with `review` / `analyze` checks; licensing (MIT code, CC0/free instruments)
+  - **Helper** (`scripts/procedural_music.py`) — Detects a local music-skill `studio.py` (never auto-installs or enables third-party plugins); converts duration / BPM / mood / sync taps / duck windows into `brief.json` + `brief.md`; emits a stem-aware duck plan that hands off to `sfx_cues.duck_for_dialogue` / existing mix; `--dry-run` / offline-safe
+  - **Tests** (`scripts/test_procedural_music.py`) — Offline unit tests (no network, no soundbank download)
+  - **Routing** — SKILL.md capability + route table; `capabilities_menu.py` entry; scout note in `music.md`
+
+### Notes
+
+- Opt-in only; never the default. Licensed tracks, verified royalty-free sources, and `beats.py synth` stay preferred when they fit. Cue (`scoring-workflow.md`) remains the picture-synchronized scoring lane.
+- Reelsmith does **not** vendor music-skill sound banks or invent CLI flags; commands documented are real `studio.py` subcommands (`start`, `review`, `round`, `render`, `analyze`, …).
+- music-skill plugins / `--yes` installs / `plugin enable --code` stay user-gated per upstream safety rules.
+
 ## [5.10.0] - 2026-12-20
 
 ### Added
