@@ -1,5 +1,15 @@
 # Development Log
 
+## 2026-12-20 — Card-show highlight clipper (v5.10.0)
+
+**What changed**: Added `--mode card-show` for Whatnot / weekly card-show recordings. Speech-lexicon scoring + baseline-relative energy in `highlights.py`, `card_show` preset in `presets.json`, framing (`auto|face|card|blur-fit`), `--clean-voice`, `sizzle_stitch.py`, `moments.json` / `--all-moments`, wired `--chunk-duration`, docs (`references/card-show.md`), tests (`test_card_show.py`), VERSION 5.10.0.
+
+**State**: Implementation complete on feature branch; PR open for Marc merge approval (do not merge).
+
+**Where we left off**: Await CI green + pre-merge review / LAND directive. Herdr STATUS comment may need manual post (API comment permission denied for this agent).
+
+**Open**: Confirm DeepFilterNet optional notice wording; whether stream-pop 3-word caption styling needs a dedicated profile beyond `--style pop`.
+
 ## 2026-12-11 — README refresh
 
 **What changed**: README now matches the tree: CI section (ci.yml runs on PRs only and skips Markdown-only changes; smoke.yml runs on PRs and main), Dependabot section (GitHub Actions only, one open PR), clipping dependencies no longer called "already included", script and reference lists include the finish pass and the Cue lane (5.9.0). AGENTS.md title drops the stale "v5.1". No code changed.

@@ -359,5 +359,46 @@
     "format": "png"
    }
   }
+ },
+ "card_show": {
+  "label": "Whatnot / card-show highlight lexicon",
+  "score_threshold": 0.45,
+  "pre_roll_min": 4.0,
+  "pre_roll_max": 8.0,
+  "clip_min": 12.0,
+  "clip_max": 35.0,
+  "energy_spike_sigma": 1.5,
+  "baseline_window_s": 30.0,
+  "segment_size_s": 1.0,
+  "lexicon": [
+   "let's go",
+   "lets go",
+   "oh my god",
+   "oh my gosh",
+   "no way",
+   "banger",
+   "hit",
+   "auto",
+   "numbered",
+   "/10",
+   "psa",
+   "gem mint",
+   "case hit",
+   "rookie",
+   "grail",
+   "one of one",
+   "1 of 1",
+   "pack rip",
+   "pull",
+   "pulled",
+   "chase",
+   "refractor",
+   "parallel",
+   "ssp",
+   "case",
+   "mint",
+   "raw",
+   "slab"
+  ]
  }
 }

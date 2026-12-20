@@ -2,14 +2,20 @@
 """Long-form to vertical 9:16 clipping pipeline.
 
   clipping.py process VIDEO --out OUTPUT_DIR [--min-clip 10] [--max-clip 60] [--top-n 5]
+  clipping.py process VIDEO --out DIR --mode stream-highlights [--chat chat.json]
+  clipping.py process VIDEO_OR_FOLDER --out DIR --mode card-show --all-moments --sizzle
+      [--framing card] [--clean-voice] [--vo none|kokoro]
 
-Workflow:
+Workflow (default):
 1. Transcribe video (reuses parakeet/WhisperX if available)
 2. Detect highlight moments using transcript + audio energy
 3. Track faces and generate 9:16 crop windows
 4. Export clips with face-tracked crops
 5. Generate captions for each clip (shifted to clip timecode)
 6. Review each clip (aspect, duration, quality)
+
+Card-show mode: lexicon + baseline-relative energy → clips/ + moments.json + optional sizzle/.
+See references/card-show.md.
 
 Output structure:
   OUTPUT_DIR/
@@ -196,50 +202,66 @@ def process_clip(video_path, highlight, clip_dir, words, tracking_data):
         "review_dir": str(review_dir)
     }
 
-def apply_clip_crop(input_video, tracking_data, start_time, end_time, output_video):
-    """Apply crop for a specific time segment."""
-    crop_windows = tracking_data.get("crop_windows", [])
-    fps = tracking_data["fps"]
-    
+def apply_blur_fit(input_video, output_video, width=1080, height=1920):
+    """Fit source into 9:16 with blurred background (export.py pad-blur style)."""
+    vf = (
+        f"split[a][b];"
+        f"[a]scale={width}:{height}:force_original_aspect_ratio=increase,"
+        f"crop={width}:{height},boxblur=30:3,eq=brightness=-0.08[bg];"
+        f"[b]scale={width}:{height}:force_original_aspect_ratio=decrease:flags=lanczos[fg];"
+        f"[bg][fg]overlay=(W-w)/2:(H-h)/2,setsar=1"
+    )
+    cmd = [
+        "ffmpeg", "-y", "-i", str(input_video),
+        "-vf", vf,
+        "-c:a", "aac", "-b:a", "192k",
+        str(output_video),
+    ]
+    run_cmd(cmd)
+
+
+def apply_clip_crop(input_video, tracking_data, start_time, end_time, output_video,
+                    framing="face"):
+    """Apply crop / framing for a specific time segment.
+
+    framing:
+      face — face-tracked 9:16 crop (default stream/talking-head)
+      card / blur-fit — blurred-background 9:16 fit (overhead / hands-on-cards)
+      auto — face if tracks exist, else blur-fit
+    """
+    framing = (framing or "face").lower()
+    tracks = (tracking_data or {}).get("tracks") or []
+    if framing == "auto":
+        framing = "face" if tracks else "blur-fit"
+    if framing in ("card", "blur-fit"):
+        apply_blur_fit(input_video, output_video)
+        return
+
+    crop_windows = (tracking_data or {}).get("crop_windows", [])
+    fps = (tracking_data or {}).get("fps") or 30
+
     # Find crop window for the middle of the segment
     mid_time = (start_time + end_time) / 2
     mid_frame = int(mid_time * fps)
-    
+
     # Find nearest crop window
     crop_window = None
     for cw in crop_windows:
         if cw["frame"] >= mid_frame:
             crop_window = cw
             break
-    
+
     if not crop_window and crop_windows:
         crop_window = crop_windows[-1]
-    
+
     if not crop_window:
-        print("Warning: No crop window found, using center crop", file=sys.stderr)
-        # Get video dimensions and compute center crop
-        info_cmd = ["ffprobe", "-v", "error", "-select_streams", "v:0",
-                   "-show_entries", "stream=width,height", "-of", "json", str(input_video)]
-        result = run_cmd(info_cmd, check=True)
-        info = json.loads(result.stdout)
-        w = info["streams"][0]["width"]
-        h = info["streams"][0]["height"]
-        
-        # Compute 9:16 crop
-        crop_h = h
-        crop_w = int(crop_h * 9 / 16)
-        if crop_w > w:
-            crop_w = w
-            crop_h = int(crop_w * 16 / 9)
-        
-        x = (w - crop_w) // 2
-        y = (h - crop_h) // 2
-        
-        crop_filter = f"crop={crop_w}:{crop_h}:{x}:{y}"
-    else:
-        x, y, w, h = crop_window["x"], crop_window["y"], crop_window["w"], crop_window["h"]
-        crop_filter = f"crop={w}:{h}:{x}:{y}"
-    
+        print("Warning: No crop window found, using blur-fit", file=sys.stderr)
+        apply_blur_fit(input_video, output_video)
+        return
+
+    x, y, w, h = crop_window["x"], crop_window["y"], crop_window["w"], crop_window["h"]
+    crop_filter = f"crop={w}:{h}:{x}:{y}"
+
     # Apply crop and scale to 1080x1920 (vertical 9:16 format)
     cmd = [
         "ffmpeg", "-y", "-i", str(input_video),
@@ -248,6 +270,58 @@ def apply_clip_crop(input_video, tracking_data, start_time, end_time, output_vid
         str(output_video)
     ]
     run_cmd(cmd)
+
+
+def resolve_video_source(video_source, work_dir=None):
+    """Accept a single file or a folder of clips; folder → concat into one temp mp4."""
+    path = Path(video_source)
+    if path.is_file():
+        return str(path)
+    if path.is_dir():
+        clips = sorted(
+            list(path.glob("*.mp4")) + list(path.glob("*.mov")) + list(path.glob("*.mkv"))
+        )
+        if not clips:
+            raise SystemExit(f"No video files found in folder: {path}")
+        if len(clips) == 1:
+            return str(clips[0])
+        work_dir = Path(work_dir or tempfile.mkdtemp(prefix="reelsmith_concat_"))
+        work_dir.mkdir(parents=True, exist_ok=True)
+        lst = work_dir / "concat.txt"
+        lines = []
+        for c in clips:
+            p = str(c.resolve()).replace("'", "'\\''")
+            lines.append(f"file '{p}'")
+        lst.write_text("\n".join(lines) + "\n")
+        out = work_dir / "concat_source.mp4"
+        run_cmd([
+            "ffmpeg", "-y", "-v", "error",
+            "-f", "concat", "-safe", "0", "-i", str(lst),
+            "-c", "copy", str(out),
+        ])
+        print(f"Concatenated {len(clips)} clips → {out}", file=sys.stderr)
+        return str(out)
+    return str(video_source)
+
+
+def make_contact_sheet(video_path, out_jpg, cols=3, rows=3):
+    """Quick human-review contact sheet via ffmpeg tile."""
+    rate = max(0.1, 1.0 / max(1.0, (cols * rows)))
+    # Sample evenly across the file
+    dur_r = run_cmd([
+        "ffprobe", "-v", "error", "-show_entries", "format=duration",
+        "-of", "default=noprint_wrappers=1:nokey=1", str(video_path)
+    ], check=False)
+    try:
+        duration = float((dur_r.stdout or "30").strip() or 30)
+    except ValueError:
+        duration = 30.0
+    fps = (cols * rows) / max(duration, 1.0)
+    run_cmd([
+        "ffmpeg", "-y", "-v", "error", "-i", str(video_path),
+        "-vf", f"fps={fps:.5f},scale=320:-2,tile={cols}x{rows}:padding=4:margin=4:color=0x111111",
+        "-frames:v", "1", "-q:v", "3", str(out_jpg),
+    ], check=False)
 
 def process_video(video_path, output_dir, transcript_path=None, 
                  min_clip=10, max_clip=60, top_n=5):
@@ -392,20 +466,23 @@ def fetch_stream_url(url, rights_confirmed=False):
     return downloaded_file
 
 
-def process_stream_highlights(video_source, output_dir, chat_json=None, 
-                              transcript_path=None, min_clip=10, max_clip=30, top_n=5, 
+def process_stream_highlights(video_source, output_dir, chat_json=None,
+                              transcript_path=None, min_clip=10, max_clip=30, top_n=5,
                               chunk_duration=90, rights_confirmed=False,
-                              profanity_mask=True):
+                              profanity_mask=True, framing="face",
+                              all_moments=False, score_threshold=None,
+                              speech_fallback=False):
     """Process stream in chunks for highlight detection.
-    
+
     Stream-highlights mode:
-    - Processes video in 90-second chunks
+    - Processes video with chunk_duration hop for detection windows
     - Uses chat burst analysis (if chat_json provided)
-    - Falls back to RMS loudness analysis
+    - Falls back to RMS loudness analysis (baseline-relative)
+    - Optional speech-lexicon fallback
     - 6-second lead-in before peaks
     - stream-pop captions with profanity masking
     - Facecam-aware crop (YuNet/YOLOX if available)
-    
+
     Args:
         video_source: Local file path or URL
         output_dir: Output directory
@@ -413,25 +490,29 @@ def process_stream_highlights(video_source, output_dir, chat_json=None,
         min_clip: Minimum clip duration
         max_clip: Maximum clip duration
         top_n: Highlights per chunk
-        chunk_duration: Chunk size in seconds (default 90)
+        chunk_duration: Chunk / hop size in seconds (default 90)
         rights_confirmed: Rights confirmation flag (required for URLs)
         profanity_mask: Enable profanity masking in captions
-        
+        framing: face | card | blur-fit | auto
+        all_moments: Keep every qualifying moment
+        score_threshold: Optional minimum score
+        speech_fallback: Enable speech-lexicon fallback
+
     Returns:
         Summary dict
     """
     output_dir = Path(output_dir)
     output_dir.mkdir(parents=True, exist_ok=True)
-    
+
     # Handle URL input
     if video_source.startswith(("http://", "https://")):
         video_path = fetch_stream_url(video_source, rights_confirmed)
     else:
         video_path = video_source
-    
+
     print(f"Processing stream: {video_path}", file=sys.stderr)
     print(f"Mode: stream-highlights (chunk={chunk_duration}s)", file=sys.stderr)
-    
+
     # Load chat messages if provided
     chat_messages = None
     if chat_json:
@@ -439,7 +520,7 @@ def process_stream_highlights(video_source, output_dir, chat_json=None,
         from highlights import load_chat_messages
         chat_messages = load_chat_messages(chat_json)
         print(f"Loaded {len(chat_messages)} chat messages", file=sys.stderr)
-    
+
     # Run highlights detection in stream mode
     highlights_json = output_dir / "highlights.json"
     highlights_cmd = [
@@ -450,11 +531,18 @@ def process_stream_highlights(video_source, output_dir, chat_json=None,
         "--min-clip", str(min_clip),
         "--max-clip", str(max_clip),
         "--top-n", str(top_n),
+        "--chunk-duration", str(chunk_duration),
     ]
-    
+    if all_moments:
+        highlights_cmd.append("--all-moments")
+    if score_threshold is not None:
+        highlights_cmd.extend(["--score-threshold", str(score_threshold)])
+    if speech_fallback:
+        highlights_cmd.append("--speech-fallback")
+
     if chat_json:
         highlights_cmd.extend(["--chat", str(chat_json)])
-    
+
     run_cmd(highlights_cmd)
     
     highlights = json.loads(highlights_json.read_text())
@@ -524,34 +612,35 @@ def process_stream_highlights(video_source, output_dir, chat_json=None,
         raw_clip = clip_dir / "raw.mp4"
         extract_clip(video_path, start, end, raw_clip)
         
-        # Apply crop
+        # Apply crop / framing
         cropped_clip = clip_dir / "video.mp4"
-        apply_clip_crop(raw_clip, tracking_data, start, end, cropped_clip)
-        
+        apply_clip_crop(raw_clip, tracking_data, start, end, cropped_clip, framing=framing)
+
         # Generate and burn captions
         if words:
             clip_words = [w for w in words if start <= w["start"] < end]
             shifted_words = shift_captions(clip_words, start)
-            
+
             if shifted_words:
                 clip_words_json = clip_dir / "words.json"
                 clip_words_json.write_text(json.dumps(shifted_words, indent=2))
-                
+
                 # Build captions with profanity masking
                 if profanity_mask:
                     from profanity_mask import mask_profanity_in_words
                     shifted_words = mask_profanity_in_words(shifted_words, enabled=True)
                     clip_words_json.write_text(json.dumps(shifted_words, indent=2))
-                
+
                 captions_cmd = [
                     "python3", str(HERE / "captions.py"), "build",
                     "--words", str(clip_words_json),
                     "-o", str(clip_dir / "captions"),
                     "--profile", "social",
-                    "--aspect", "9:16"
+                    "--aspect", "9:16",
+                    "--style", "pop",
                 ]
                 run_cmd(captions_cmd)
-                
+
                 # Burn captions
                 if (clip_dir / "captions.ass").exists():
                     burned_clip = clip_dir / "burned.mp4"
@@ -562,48 +651,263 @@ def process_stream_highlights(video_source, output_dir, chat_json=None,
                         "-o", str(burned_clip)
                     ]
                     burn_result = run_cmd(burn_cmd)
-                    
+
                     # Print any warnings from burn process
                     if burn_result.stderr:
                         print(burn_result.stderr, file=sys.stderr)
-                    
+
                     # Verify burned clip exists
                     if not burned_clip.exists():
                         print(f"ERROR: Burned clip not created at {burned_clip}", file=sys.stderr)
                         print(f"Burn stderr: {burn_result.stderr}", file=sys.stderr)
                         sys.exit(1)
-                    
+
                     # Replace video.mp4 with burned version
                     burned_clip.replace(cropped_clip)
-        
+
         results.append({
             "clip_dir": str(clip_dir),
             "highlight": highlight,
             "video": str(cropped_clip),
             "method": highlight.get("method", "stream")
         })
-    
+
     summary = {
         "source_video": str(video_path),
         "mode": "stream-highlights",
         "chunk_duration": chunk_duration,
+        "framing": framing,
         "highlights_count": len(highlights),
         "clips_processed": len(results),
         "clips_failed": 0,
         "chat_messages": len(chat_messages) if chat_messages else 0,
         "clips": results
     }
-    
+
     summary_json = output_dir / "summary.json"
     summary_json.write_text(json.dumps(summary, indent=2))
-    
+
     print(f"\n{'='*60}", file=sys.stderr)
     print("Stream-highlights processing complete!", file=sys.stderr)
     print(f"{'='*60}", file=sys.stderr)
     print(f"Highlights: {summary['highlights_count']}", file=sys.stderr)
     print(f"Clips: {summary['clips_processed']}", file=sys.stderr)
     print(f"Output: {output_dir}", file=sys.stderr)
-    
+
+    return summary
+
+
+def process_card_show(video_source, output_dir, transcript_path=None,
+                      min_clip=12, max_clip=35, top_n=5, chunk_duration=90,
+                      all_moments=True, score_threshold=None, framing="card",
+                      profanity_mask=True, clean_voice=False, sizzle=False,
+                      vo="none", also_16x9=False, lexicon_extra=None,
+                      music=None, rights_confirmed=False):
+    """Whatnot / card-show highlight clipper.
+
+    Free & local by default: lexicon + baseline-relative energy (no chat required).
+    Outputs clips/, moments.json, optional sizzle/, and a contact sheet.
+    Host live voice stays the hero on individual clips; optional VO is sizzle-only.
+    """
+    output_dir = Path(output_dir)
+    clips_root = output_dir / "clips"
+    clips_root.mkdir(parents=True, exist_ok=True)
+
+    if isinstance(video_source, str) and video_source.startswith(("http://", "https://")):
+        video_path = fetch_stream_url(video_source, rights_confirmed)
+    else:
+        video_path = resolve_video_source(video_source, work_dir=output_dir / ".work")
+
+    print(f"Processing card-show: {video_path}", file=sys.stderr)
+    print(f"Mode: card-show (chunk={chunk_duration}s, framing={framing})", file=sys.stderr)
+
+    moments_json = output_dir / "moments.json"
+    detect_cmd = [
+        "python3", str(HERE / "highlights.py"), "detect",
+        str(video_path),
+        "--out", str(moments_json),
+        "--mode", "card-show",
+        "--chunk-duration", str(chunk_duration),
+        "--top-n", str(top_n),
+        "--overlap-threshold", "0.5",
+    ]
+    if min_clip is not None:
+        detect_cmd.extend(["--min-clip", str(min_clip)])
+    if max_clip is not None:
+        detect_cmd.extend(["--max-clip", str(max_clip)])
+    if all_moments:
+        detect_cmd.append("--all-moments")
+    if score_threshold is not None:
+        detect_cmd.extend(["--score-threshold", str(score_threshold)])
+    if transcript_path:
+        detect_cmd.extend(["--transcript", str(transcript_path)])
+    if lexicon_extra:
+        detect_cmd.extend(["--lexicon-extra", str(lexicon_extra)])
+    run_cmd(detect_cmd)
+
+    moments = json.loads(moments_json.read_text())
+    print(f"Found {len(moments)} moments", file=sys.stderr)
+
+    # Framing: skip face track for card/blur-fit; auto may still try
+    tracking_data = {"crop_windows": [], "tracks": [], "fps": 30}
+    if framing in ("face", "auto"):
+        print("\nPerforming face tracking...", file=sys.stderr)
+        tracking_json = output_dir / "tracking.json"
+        facetrack_cmd = [
+            "python3", str(HERE / "facetrack.py"), "detect",
+            str(video_path),
+            "--out", str(tracking_json),
+            "--detector", "yunet",
+            "--aspect", "9:16",
+        ]
+        run_cmd(facetrack_cmd, check=False)
+        if tracking_json.exists():
+            tracking_data = json.loads(tracking_json.read_text())
+
+    # Transcript for captions
+    words_json = output_dir / "transcript.json"
+    words = []
+    if transcript_path and Path(transcript_path).exists():
+        shutil.copy(transcript_path, words_json)
+        data = json.loads(words_json.read_text())
+        words = data.get("words", data) if isinstance(data, dict) else data
+    else:
+        try:
+            from faster_whisper import WhisperModel
+            print("\nGenerating transcript for captions...", file=sys.stderr)
+            model = WhisperModel("base", device="cpu", compute_type="int8")
+            segments, _ = model.transcribe(str(video_path), word_timestamps=True)
+            for segment in segments:
+                if getattr(segment, "words", None):
+                    for word in segment.words:
+                        t = (word.word or "").strip()
+                        if t:
+                            words.append({"text": t, "start": float(word.start), "end": float(word.end)})
+            words_json.write_text(json.dumps(words, indent=2))
+        except Exception as exc:
+            print(f"Transcript unavailable ({exc}); captions may be empty", file=sys.stderr)
+
+    # Export clips — all moments when --all-moments, else top_n by score
+    export_moments = moments
+    if not all_moments:
+        export_moments = sorted(moments, key=lambda m: m.get("score", 0), reverse=True)[:top_n]
+        export_moments.sort(key=lambda m: m["start"])
+
+    results = []
+    for i, highlight in enumerate(export_moments, 1):
+        clip_dir = clips_root / f"clip_{i:03d}"
+        clip_dir.mkdir(parents=True, exist_ok=True)
+        (clip_dir / "highlight.json").write_text(json.dumps(highlight, indent=2))
+
+        start = highlight["start"]
+        end = highlight["end"]
+        raw_clip = clip_dir / "raw.mp4"
+        extract_clip(video_path, start, end, raw_clip)
+
+        cropped_clip = clip_dir / "video.mp4"
+        apply_clip_crop(raw_clip, tracking_data, start, end, cropped_clip, framing=framing)
+
+        if clean_voice:
+            from clean_voice import clean_voice as do_clean, mux_cleaned_audio
+            cleaned_wav = clip_dir / "voice_clean.wav"
+            info = do_clean(cropped_clip, cleaned_wav)
+            muxed = clip_dir / "video_clean.mp4"
+            mux_cleaned_audio(cropped_clip, cleaned_wav, muxed)
+            muxed.replace(cropped_clip)
+            print(f"  clean-voice: {info['method']}", file=sys.stderr)
+
+        if words:
+            clip_words = [w for w in words if start <= w["start"] < end]
+            shifted_words = shift_captions(clip_words, start)
+            if shifted_words:
+                if profanity_mask:
+                    from profanity_mask import mask_profanity_in_words
+                    shifted_words = mask_profanity_in_words(shifted_words, enabled=True)
+                clip_words_json = clip_dir / "words.json"
+                clip_words_json.write_text(json.dumps(shifted_words, indent=2))
+                run_cmd([
+                    "python3", str(HERE / "captions.py"), "build",
+                    "--words", str(clip_words_json),
+                    "-o", str(clip_dir / "captions"),
+                    "--profile", "social",
+                    "--aspect", "9:16",
+                    "--style", "pop",
+                ])
+                if (clip_dir / "captions.ass").exists():
+                    burned = clip_dir / "burned.mp4"
+                    run_cmd([
+                        "python3", str(HERE / "captions.py"), "burn",
+                        str(cropped_clip),
+                        str(clip_dir / "captions.ass"),
+                        "-o", str(burned),
+                    ])
+                    if burned.exists():
+                        burned.replace(cropped_clip)
+
+        # Per-clip contact sheet
+        make_contact_sheet(cropped_clip, clip_dir / "contact.jpg")
+
+        results.append({
+            "clip_dir": str(clip_dir),
+            "highlight": highlight,
+            "video": str(cropped_clip),
+            "method": highlight.get("method", "card-show"),
+            "matched_cues": highlight.get("matched_cues", []),
+        })
+
+    # Global contact sheet from first clip or source mid-frame strip
+    contact = output_dir / "contact.jpg"
+    if results:
+        make_contact_sheet(results[0]["video"], contact)
+    else:
+        make_contact_sheet(video_path, contact)
+
+    sizzle_info = None
+    if sizzle and results:
+        sizzle_dir = output_dir / "sizzle"
+        sizzle_dir.mkdir(parents=True, exist_ok=True)
+        sizzle_out = sizzle_dir / "weekly_sizzle_9x16.mp4"
+        stitch_cmd = [
+            "python3", str(HERE / "sizzle_stitch.py"), "stitch",
+            "--clips", str(clips_root),
+            "--moments", str(moments_json),
+            "--out", str(sizzle_out),
+            "--top-n", str(top_n),
+            "--vo", vo or "none",
+        ]
+        if also_16x9:
+            stitch_cmd.append("--also-16x9")
+        if music:
+            stitch_cmd.extend(["--music", str(music)])
+        run_cmd(stitch_cmd)
+        sizzle_info = {"out": str(sizzle_out)}
+
+    summary = {
+        "source_video": str(video_path),
+        "mode": "card-show",
+        "chunk_duration": chunk_duration,
+        "framing": framing,
+        "all_moments": all_moments,
+        "moments_count": len(moments),
+        "clips_processed": len(results),
+        "clips_failed": 0,
+        "clean_voice": clean_voice,
+        "sizzle": sizzle_info,
+        "moments_json": str(moments_json),
+        "contact_sheet": str(contact) if contact.exists() else None,
+        "clips": results,
+    }
+    (output_dir / "summary.json").write_text(json.dumps(summary, indent=2))
+
+    print(f"\n{'='*60}", file=sys.stderr)
+    print("Card-show processing complete!", file=sys.stderr)
+    print(f"{'='*60}", file=sys.stderr)
+    print(f"Moments: {summary['moments_count']}", file=sys.stderr)
+    print(f"Clips: {summary['clips_processed']}", file=sys.stderr)
+    print(f"moments.json: {moments_json}", file=sys.stderr)
+    if sizzle_info:
+        print(f"Sizzle: {sizzle_info['out']}", file=sys.stderr)
+    print(f"Output: {output_dir}", file=sys.stderr)
     return summary
 
 
@@ -611,46 +915,97 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__,
                                    formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("action", choices=["process"], help="Action to perform")
-    parser.add_argument("video", help="Input video file or URL")
+    parser.add_argument("video", help="Input video file, folder of clips, or URL")
     parser.add_argument("--out", required=True, help="Output directory")
-    parser.add_argument("--mode", choices=["default", "stream-highlights"], default="default",
-                       help="Processing mode: default or stream-highlights")
+    parser.add_argument("--mode", choices=["default", "stream-highlights", "card-show"],
+                       default="default",
+                       help="Processing mode: default, stream-highlights, or card-show")
     parser.add_argument("--transcript", help="Pre-existing transcript JSON (words.json format)")
     parser.add_argument("--chat", help="Chat messages JSON for stream mode")
     parser.add_argument("--rights-confirmed", action="store_true",
                        help="Confirm you have rights to use this content (required for URLs)")
     parser.add_argument("--chunk-duration", type=int, default=90,
-                       help="Chunk duration for stream mode (seconds, default: 90)")
+                       help="Chunk / hop duration for stream and card-show modes (seconds)")
     parser.add_argument("--profanity-mask", action="store_true", default=True,
                        help="Mask profanity in captions (default: enabled)")
-    parser.add_argument("--min-clip", type=float, default=10, 
+    parser.add_argument("--no-profanity-mask", action="store_true",
+                       help="Disable profanity masking")
+    parser.add_argument("--min-clip", type=float, default=None,
                        help="Minimum clip duration in seconds")
-    parser.add_argument("--max-clip", type=float, default=60,
-                       help="Maximum clip duration in seconds (30 recommended for stream mode)")
+    parser.add_argument("--max-clip", type=float, default=None,
+                       help="Maximum clip duration in seconds")
     parser.add_argument("--top-n", type=int, default=5,
-                       help="Number of top highlights to extract")
-    
+                       help="Top N highlights for export / sizzle (default 5)")
+    parser.add_argument("--all-moments", action="store_true",
+                       help="Keep every qualifying moment in moments.json / clips")
+    parser.add_argument("--score-threshold", type=float, default=None,
+                       help="Minimum highlight score (card-show default from presets.json)")
+    parser.add_argument("--framing", choices=["auto", "face", "card", "blur-fit"], default=None,
+                       help="9:16 framing: face crop, card/blur-fit pad-blur, or auto")
+    parser.add_argument("--clean-voice", action="store_true",
+                       help="Denoise host voice (DeepFilterNet if installed, else FFmpeg)")
+    parser.add_argument("--sizzle", action="store_true",
+                       help="Stitch top-N clips into weekly_sizzle_9x16.mp4 (card-show)")
+    parser.add_argument("--also-16x9", action="store_true",
+                       help="Also write a 16:9 sizzle variant")
+    parser.add_argument("--vo", choices=["none", "kokoro"], default="none",
+                       help="Optional sizzle-only intro VO (never clones the host)")
+    parser.add_argument("--music", help="Optional music bed for the sizzle")
+    parser.add_argument("--lexicon-extra", default=None,
+                       help="Extra card-show phrases (comma list or JSON path)")
+    parser.add_argument("--speech-fallback", action="store_true",
+                       help="Enable speech-lexicon fallback in stream-highlights mode")
+
     args = parser.parse_args()
-    
+    profanity_mask = not args.no_profanity_mask
+
     if args.action == "process":
-        if args.mode == "stream-highlights":
+        if args.mode == "card-show":
+            if args.video.startswith(("http://", "https://")) and not args.rights_confirmed:
+                print("ERROR: --rights-confirmed required for URL input", file=sys.stderr)
+                sys.exit(1)
+            summary = process_card_show(
+                args.video,
+                args.out,
+                transcript_path=args.transcript,
+                min_clip=12 if args.min_clip is None else args.min_clip,
+                max_clip=35 if args.max_clip is None else args.max_clip,
+                top_n=args.top_n,
+                chunk_duration=args.chunk_duration,
+                all_moments=args.all_moments,
+                score_threshold=args.score_threshold,
+                framing=args.framing or "card",
+                profanity_mask=profanity_mask,
+                clean_voice=args.clean_voice,
+                sizzle=args.sizzle,
+                vo=args.vo,
+                also_16x9=args.also_16x9,
+                lexicon_extra=args.lexicon_extra,
+                music=args.music,
+                rights_confirmed=args.rights_confirmed,
+            )
+        elif args.mode == "stream-highlights":
             # Stream-highlights mode
             if args.video.startswith(("http://", "https://")) and not args.rights_confirmed:
                 print("ERROR: --rights-confirmed required for URL input", file=sys.stderr)
                 print("Confirm you have rights to record, edit, and use this content.", file=sys.stderr)
                 sys.exit(1)
-            
+
             summary = process_stream_highlights(
                 args.video,
                 args.out,
                 chat_json=args.chat,
                 transcript_path=args.transcript,
-                min_clip=args.min_clip,
-                max_clip=args.max_clip,
+                min_clip=10 if args.min_clip is None else args.min_clip,
+                max_clip=30 if args.max_clip is None else args.max_clip,
                 top_n=args.top_n,
                 chunk_duration=args.chunk_duration,
                 rights_confirmed=args.rights_confirmed,
-                profanity_mask=args.profanity_mask
+                profanity_mask=profanity_mask,
+                framing=args.framing or "face",
+                all_moments=args.all_moments,
+                score_threshold=args.score_threshold,
+                speech_fallback=args.speech_fallback,
             )
         else:
             # Default mode (existing)
@@ -658,11 +1013,11 @@ def main():
                 args.video,
                 args.out,
                 transcript_path=args.transcript,
-                min_clip=args.min_clip,
-                max_clip=args.max_clip,
+                min_clip=10 if args.min_clip is None else args.min_clip,
+                max_clip=60 if args.max_clip is None else args.max_clip,
                 top_n=args.top_n
             )
-        
+
         # Exit with error if any clips failed
         if summary.get("clips_failed", 0) > 0:
             sys.exit(1)

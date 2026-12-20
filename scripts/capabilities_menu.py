@@ -108,6 +108,13 @@ CAPABILITIES = [
         "reference": "references/clipping.md",
     },
     {
+        "name": "Whatnot / card-show highlight clipper",
+        "description": "Weekly card-show recording → 9:16 pull clips + optional stitched sizzle (lexicon + baseline energy, no chat required)",
+        "template": None,  # clipping.py --mode card-show workflow
+        "example": None,  # No single example file
+        "reference": "references/card-show.md",
+    },
+    {
         "name": "Scoring & sound design (Cue)",
         "description": "Compose original music synchronized to picture with dialogue ducking and mix QC",
         "template": None,  # Optional lane, never the default

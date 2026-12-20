@@ -3,25 +3,41 @@
 
   highlights.py detect VIDEO --transcript words.json --out highlights.json [--min-clip 10] [--max-clip 60]
               [--top-n 5] [--audio-weight 0.3] [--overlap-threshold 0.5]
-  
+
   # Stream-highlights mode with chat and speech fallback:
   highlights.py detect VIDEO --out highlights.json --mode stream [--chat chat.json] [--speech-fallback]
               [--min-clip 10] [--max-clip 60] [--top-n 5]
 
+  # Card-show / Whatnot mode (lexicon + baseline-relative energy, no chat required):
+  highlights.py detect VIDEO --out moments.json --mode card-show [--transcript words.json]
+              [--all-moments] [--score-threshold 0.45] [--chunk-duration 90]
+              [--lexicon-extra "grail,case hit"] [--top-n 5]
+
 Scoring methods:
 1. DEFAULT mode: Speech pacing + punctuation + audio energy
 2. STREAM mode: Chat bursts (priority 1) > RMS loudness (priority 2) > speech-lexicon (priority 3, optional)
+3. CARD-SHOW mode: Speech-lexicon keyword cues + baseline-relative host voice energy (local/free default)
 
 No LLM required ($0). words.json format same as captions.py: [{"text": "word", "start": 1.2, "end": 1.5}, ...]
 chat.json format: [{"t": 10.5, "user": "username", "text": "message"}, ...]
 
-Output highlights.json: [{"start": 10.5, "end": 25.3, "score": 0.85, "hook": "Why this matters",
-                           "reason": "High energy, question hook, strong pacing", "duration": 14.8}, ...]
+Output highlights.json / moments.json:
+  [{"start": 10.5, "end": 25.3, "score": 0.85, "hook": "Why this matters",
+    "reason": "High energy, question hook, strong pacing", "duration": 14.8,
+    "matched_cues": ["let's go"], "peak_time": 16.2, "method": "card-show"}, ...]
 """
-import argparse, json, re, subprocess, sys
+from __future__ import annotations
+
+import argparse
+import json
+import re
+import subprocess
+import sys
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
+PRESETS_PATH = HERE / "presets.json"
+
 
 def load_words(path):
     """Load word timings from captions.py format or hyperframes transcript.json."""
@@ -39,6 +55,35 @@ def load_words(path):
             words.append({"text": t, "start": s, "end": max(e, s + 0.05)})
     return words
 
+
+def load_card_show_preset():
+    """Load card_show lexicon / thresholds from presets.json."""
+    raw = json.loads(PRESETS_PATH.read_text())
+    cfg = raw.get("card_show") or {}
+    return {
+        "score_threshold": float(cfg.get("score_threshold", 0.45)),
+        "pre_roll_min": float(cfg.get("pre_roll_min", 4.0)),
+        "pre_roll_max": float(cfg.get("pre_roll_max", 8.0)),
+        "clip_min": float(cfg.get("clip_min", 12.0)),
+        "clip_max": float(cfg.get("clip_max", 35.0)),
+        "energy_spike_sigma": float(cfg.get("energy_spike_sigma", 1.5)),
+        "baseline_window_s": float(cfg.get("baseline_window_s", 30.0)),
+        "segment_size_s": float(cfg.get("segment_size_s", 1.0)),
+        "lexicon": list(cfg.get("lexicon") or []),
+    }
+
+
+def probe_duration(video_path):
+    result = subprocess.run([
+        "ffprobe", "-v", "error", "-show_entries", "format=duration",
+        "-of", "default=noprint_wrappers=1:nokey=1", str(video_path)
+    ], capture_output=True, text=True)
+    text = (result.stdout or "").strip()
+    if not text:
+        raise SystemExit(f"Could not probe duration for {video_path}")
+    return float(text)
+
+
 def extract_audio_energy(video_path, segment_duration=0.5):
     """Extract RMS energy per segment using ffmpeg volumedetect."""
     cmd = [
@@ -51,7 +96,7 @@ def extract_audio_energy(video_path, segment_duration=0.5):
     # For $0 CPU-only, use ffmpeg astats to get RMS levels
     try:
         result = subprocess.run(
-            ["ffmpeg", "-i", str(video_path), "-af", "astats=metadata=1:reset=1", 
+            ["ffmpeg", "-i", str(video_path), "-af", "astats=metadata=1:reset=1",
              "-f", "null", "-"],
             capture_output=True, text=True, stderr=subprocess.STDOUT
         )
@@ -63,20 +108,23 @@ def extract_audio_energy(video_path, segment_duration=0.5):
         print(f"Warning: Could not extract audio energy: {e}", file=sys.stderr)
         return []
 
+
 def parse_audio_stats(output):
     """Parse ffmpeg astats output to get RMS energy timeline."""
     # Simplified: return empty for now, will use word-based pacing instead
     # Full implementation would parse frame-by-frame RMS levels
     return []
 
-def compute_audio_energy_simple(video_path, duration):
+
+def compute_audio_energy_simple(video_path, duration, segment_size=2.0):
     """Compute simple audio energy profile using ffmpeg volumedetect on segments."""
     segments = []
-    segment_size = 2.0  # 2-second windows
-    num_segments = int(duration / segment_size) + 1
-    
+    num_segments = max(1, int(duration / segment_size) + 1)
+
     for i in range(num_segments):
         start = i * segment_size
+        if start >= duration:
+            break
         end = min(start + segment_size, duration)
         # Extract segment and measure volume
         try:
@@ -85,43 +133,118 @@ def compute_audio_energy_simple(video_path, duration):
                 "-i", str(video_path), "-af", "volumedetect",
                 "-f", "null", "-"
             ], capture_output=True, text=True, stderr=subprocess.STDOUT)
-            
+
             # Parse mean volume from output
-            match = re.search(r"mean_volume: ([-\d.]+) dB", result.stdout)
+            match = re.search(r"mean_volume: ([-\d.]+) dB", result.stdout or result.stderr or "")
             if match:
                 db = float(match.group(1))
                 # Convert dB to 0-1 scale (assume -30dB to 0dB range)
                 energy = max(0, min(1, (db + 30) / 30))
             else:
                 energy = 0.5  # default
-            segments.append({"start": start, "end": end, "energy": energy})
+            segments.append({"start": start, "end": end, "energy": energy, "db": db if match else None})
         except Exception:
-            segments.append({"start": start, "end": end, "energy": 0.5})
-    
+            segments.append({"start": start, "end": end, "energy": 0.5, "db": None})
+
     return segments
+
+
+def baseline_relative_energy(energy_segments, baseline_window_s=30.0, spike_sigma=1.5):
+    """Score each segment as a spike against a rolling baseline (not absolute loudness).
+
+    Steady background music / card shuffling stays near the baseline; host hype spikes rise above it.
+    Returns the same list with added keys: baseline, z, relative_score (0-1).
+    """
+    if not energy_segments:
+        return []
+
+    out = []
+    for i, seg in enumerate(energy_segments):
+        t = seg["start"]
+        window = [
+            e["energy"] for e in energy_segments
+            if (t - baseline_window_s) <= e["start"] < t
+        ]
+        if len(window) < 3:
+            # Cold start: use early global mean
+            window = [e["energy"] for e in energy_segments[: max(3, min(len(energy_segments), 10))]]
+        mean = sum(window) / len(window)
+        var = sum((x - mean) ** 2 for x in window) / max(1, len(window) - 1)
+        std = var ** 0.5
+        if std < 1e-6:
+            std = 0.05
+        z = (seg["energy"] - mean) / std
+        # Map z to 0-1 with spike_sigma as the soft ceiling
+        relative = max(0.0, min(1.0, z / max(spike_sigma, 0.1)))
+        enriched = dict(seg)
+        enriched["baseline"] = round(mean, 4)
+        enriched["z"] = round(z, 3)
+        enriched["relative_score"] = round(relative, 3)
+        out.append(enriched)
+    return out
+
+
+def normalize_phrase(text: str) -> str:
+    return re.sub(r"\s+", " ", re.sub(r"[^\w\s/]", " ", (text or "").lower())).strip()
+
+
+def score_speech_lexicon(text, lexicon, extra_phrases=None):
+    """Score text against a card-show / hype lexicon.
+
+    Returns (score 0-1, matched_cues list).
+    """
+    phrases = list(lexicon or [])
+    if extra_phrases:
+        phrases.extend(extra_phrases)
+    # Longer phrases first so "one of one" wins over "one"
+    phrases = sorted({normalize_phrase(p) for p in phrases if normalize_phrase(p)}, key=len, reverse=True)
+    hay = normalize_phrase(text)
+    if not hay or not phrases:
+        return 0.0, []
+
+    matched = []
+    remaining = f" {hay} "
+    for phrase in phrases:
+        token = f" {phrase} "
+        if phrase.startswith("/") and phrase in hay:
+            matched.append(phrase)
+            continue
+        if token in remaining:
+            matched.append(phrase)
+            # Consume once so repeated hits still count once per phrase family
+            remaining = remaining.replace(token, " ", 1)
+
+    if not matched:
+        return 0.0, []
+
+    # Density: more distinct cues → higher score, soft-capped
+    score = min(1.0, 0.35 + 0.2 * len(matched) + 0.05 * sum(len(m.split()) for m in matched))
+    return round(score, 3), matched
+
 
 def score_text_content(text):
     """Score text for hook potential based on patterns."""
     score = 0.5  # base score
-    
+
     # Questions are good hooks
     if re.search(r'\?', text):
         score += 0.15
-    
+
     # Exclamations show energy
     if re.search(r'!', text):
         score += 0.1
-    
+
     # Common hook words
     hook_words = r'\b(how|why|what|when|discover|learn|secret|amazing|incredible|never|always|best|worst)\b'
     matches = len(re.findall(hook_words, text.lower()))
     score += min(0.2, matches * 0.05)
-    
+
     # Numbers often indicate value
     if re.search(r'\d+', text):
         score += 0.05
-    
+
     return min(1.0, score)
+
 
 def extract_hook_text(words, start_idx, max_words=8):
     """Extract hook text from the start of a segment."""
@@ -135,22 +258,24 @@ def extract_hook_text(words, start_idx, max_words=8):
         hook = hook[:57] + "..."
     return hook
 
+
 def compute_pacing_score(words, start_time, end_time):
     """Score based on speech pacing (words per second)."""
     segment_words = [w for w in words if start_time <= w["start"] < end_time]
     if not segment_words:
         return 0.3
-    
+
     duration = end_time - start_time
     wps = len(segment_words) / max(0.1, duration)
-    
+
     # Optimal pacing is 2-3 wps (2.5 is ideal per reelsmith scriptwriting)
     # Score peaks at 2.5 wps, drops off for too slow or too fast
     optimal = 2.5
     deviation = abs(wps - optimal) / optimal
     score = max(0.2, 1.0 - deviation)
-    
+
     return min(1.0, score)
+
 
 def find_sentence_boundaries(words):
     """Find sentence boundaries based on punctuation."""
@@ -162,67 +287,117 @@ def find_sentence_boundaries(words):
     boundaries.append(len(words))  # End with last word
     return boundaries
 
-def detect_highlights(video_path, words, min_clip=10, max_clip=60, top_n=5, 
+
+def snap_clip_boundaries(peak_time, duration, energy_segments=None,
+                         pre_roll_min=4.0, pre_roll_max=8.0,
+                         clip_min=12.0, clip_max=35.0):
+    """Snap clip start/end around a peak.
+
+    Pre-roll: ~4–8 s before the peak (to catch the reveal).
+    Post-roll: extend until relative energy drops, clamped to clip_min–clip_max (~12–35 s).
+    """
+    # Prefer more lead-in when energy was already rising before the peak
+    lead = pre_roll_max
+    if energy_segments:
+        pre = [e for e in energy_segments if peak_time - pre_roll_max <= e["start"] < peak_time]
+        if pre:
+            rising = pre[-1].get("relative_score", pre[-1].get("energy", 0.5)) > 0.4
+            lead = pre_roll_max if rising else (pre_roll_min + pre_roll_max) / 2
+        else:
+            lead = pre_roll_min
+    else:
+        lead = (pre_roll_min + pre_roll_max) / 2
+
+    start = max(0.0, peak_time - lead)
+
+    # Default end: mid of clip range after start
+    target_dur = min(clip_max, max(clip_min, lead + 12.0))
+    end = min(duration, start + target_dur)
+
+    # Energy drop-off: cut earlier once relative energy falls after the peak
+    if energy_segments:
+        after = [e for e in energy_segments if peak_time < e["start"] <= start + clip_max]
+        drop_at = None
+        for e in after:
+            rel = e.get("relative_score", e.get("energy", 0.5))
+            if rel < 0.25 and e["start"] >= peak_time + (clip_min - lead):
+                drop_at = e["start"]
+                break
+        if drop_at is not None:
+            end = min(end, max(drop_at, start + clip_min))
+
+    # Clamp
+    if end - start < clip_min:
+        end = min(duration, start + clip_min)
+    if end - start > clip_max:
+        end = start + clip_max
+    if end > duration:
+        end = duration
+        start = max(0.0, end - clip_max)
+    if end - start < clip_min and duration >= clip_min:
+        start = max(0.0, duration - clip_min)
+        end = duration
+
+    return round(start, 2), round(end, 2)
+
+
+def detect_highlights(video_path, words, min_clip=10, max_clip=60, top_n=5,
                      audio_weight=0.3, overlap_threshold=0.5):
     """Detect highlight segments using transcript and audio energy."""
-    
+
     if not words:
         return []
-    
+
     # Get video duration
-    result = subprocess.run([
-        "ffprobe", "-v", "error", "-show_entries", "format=duration",
-        "-of", "default=noprint_wrappers=1:nokey=1", str(video_path)
-    ], capture_output=True, text=True)
-    duration = float(result.stdout.strip())
-    
+    duration = probe_duration(video_path)
+
     # Compute audio energy profile (simplified, $0 CPU-only)
     energy_segments = compute_audio_energy_simple(video_path, duration)
-    
+
     # Find sentence boundaries for natural cuts
     boundaries = find_sentence_boundaries(words)
-    
+
     # Generate candidate segments
     candidates = []
     for i in range(len(boundaries) - 1):
         start_idx = boundaries[i]
-        
+
         # Try different end boundaries
         for j in range(i + 1, len(boundaries)):
             end_idx = boundaries[j]
-            
+
             start_time = words[start_idx]["start"]
             end_time = words[end_idx - 1]["end"]
             clip_duration = end_time - start_time
-            
+
             # Check duration constraints
             if clip_duration < min_clip or clip_duration > max_clip:
                 continue
-            
+
             # Extract segment text
             segment_text = " ".join(w["text"] for w in words[start_idx:end_idx])
-            
+
             # Compute scores
             text_score = score_text_content(segment_text)
             pacing_score = compute_pacing_score(words, start_time, end_time)
-            
+
             # Compute audio energy for this segment
             audio_score = 0.5
-            relevant_energy = [e for e in energy_segments 
+            relevant_energy = [e for e in energy_segments
                              if not (e["end"] <= start_time or e["start"] >= end_time)]
             if relevant_energy:
                 audio_score = sum(e["energy"] for e in relevant_energy) / len(relevant_energy)
-            
+
             # Combine scores
             combined_score = (
                 text_score * 0.4 +
                 pacing_score * 0.3 +
                 audio_score * audio_weight
             )
-            
+
             # Extract hook
             hook = extract_hook_text(words, start_idx)
-            
+
             # Generate reason
             reasons = []
             if text_score > 0.6:
@@ -235,7 +410,7 @@ def detect_highlights(video_path, words, min_clip=10, max_clip=60, top_n=5,
                 reasons.append("question hook")
             reason = ", ".join(reasons) if reasons else "balanced segment"
             reason = reason[0].upper() + reason[1:]
-            
+
             candidates.append({
                 "start": round(start_time, 2),
                 "end": round(end_time, 2),
@@ -247,45 +422,208 @@ def detect_highlights(video_path, words, min_clip=10, max_clip=60, top_n=5,
                 "pacing_score": round(pacing_score, 3),
                 "audio_score": round(audio_score, 3)
             })
-    
-    # Sort by score
-    candidates.sort(key=lambda x: x["score"], reverse=True)
-    
-    # Remove overlapping segments (keep higher scoring ones)
-    final = []
-    for cand in candidates:
-        # Check if it overlaps with any already selected segment
-        overlaps = False
-        for selected in final:
-            overlap_start = max(cand["start"], selected["start"])
-            overlap_end = min(cand["end"], selected["end"])
-            overlap_duration = max(0, overlap_end - overlap_start)
-            
-            min_duration = min(cand["duration"], selected["duration"])
-            overlap_ratio = overlap_duration / min_duration if min_duration > 0 else 0
-            
-            if overlap_ratio > overlap_threshold:
-                overlaps = True
-                break
-        
-        if not overlaps:
-            final.append(cand)
-            if len(final) >= top_n:
-                break
-    
-    # Sort final results by start time
-    final.sort(key=lambda x: x["start"])
-    
-    return final
 
-def detect_highlights_stream_mode(video_path, chat_messages, min_clip=10, max_clip=60, 
-                                  top_n=5, speech_fallback=False, overlap_threshold=0.5):
+    return finalize_highlights(candidates, top_n, overlap_threshold)
+
+
+def transcribe_for_lexicon(video_path, words=None):
+    """Return words for lexicon scoring: provided transcript, or faster-whisper if available."""
+    if words:
+        return words, "transcript"
+    try:
+        from faster_whisper import WhisperModel
+        model = WhisperModel("base", device="cpu", compute_type="int8")
+        segments, _ = model.transcribe(str(video_path), word_timestamps=True)
+        out = []
+        for segment in segments:
+            if getattr(segment, "words", None):
+                for word in segment.words:
+                    t = (word.word or "").strip()
+                    if t:
+                        out.append({"text": t, "start": float(word.start), "end": float(word.end)})
+            else:
+                t = (segment.text or "").strip()
+                if t:
+                    out.append({"text": t, "start": float(segment.start), "end": float(segment.end)})
+        return out, "faster-whisper"
+    except ImportError:
+        return [], "unavailable"
+    except Exception as exc:
+        print(f"Speech-lexicon transcription failed: {exc}", file=sys.stderr)
+        return [], "failed"
+
+
+def score_windows_with_lexicon(words, lexicon, extra_phrases, window_s, hop_s, duration):
+    """Slide windows over timed words and score lexicon matches."""
+    candidates = []
+    if not words:
+        return candidates
+    t = 0.0
+    while t + window_s * 0.5 < duration:
+        end = min(duration, t + window_s)
+        segment_words = [w for w in words if t <= w["start"] < end]
+        text = " ".join(w["text"] for w in segment_words)
+        lex_score, matched = score_speech_lexicon(text, lexicon, extra_phrases)
+        if lex_score > 0:
+            # Peak toward first matched word time when possible
+            peak = t + window_s / 2
+            if matched and segment_words:
+                peak = segment_words[0]["start"]
+            candidates.append({
+                "peak_time": peak,
+                "window_start": t,
+                "window_end": end,
+                "lex_score": lex_score,
+                "matched_cues": matched,
+                "hook": text[:60] if text else f"Lexicon hit at {int(t)}s",
+                "text": text,
+            })
+        t += hop_s
+    return candidates
+
+
+def detect_speech_lexicon_highlights(video_path, words, lexicon, extra_phrases,
+                                     cfg, top_n, overlap_threshold, all_moments,
+                                     score_threshold, chunk_duration=None):
+    """Speech-lexicon highlight detection (shared by stream fallback and card-show)."""
+    duration = probe_duration(video_path)
+    words, source = transcribe_for_lexicon(video_path, words)
+    if not words:
+        print("Speech-lexicon: no transcript available", file=sys.stderr)
+        return []
+
+    print(f"Speech-lexicon: {len(words)} words via {source}", file=sys.stderr)
+    segment_size = cfg.get("segment_size_s", 1.0)
+    energy = compute_audio_energy_simple(video_path, duration, segment_size=segment_size)
+    energy = baseline_relative_energy(
+        energy,
+        baseline_window_s=cfg.get("baseline_window_s", 30.0),
+        spike_sigma=cfg.get("energy_spike_sigma", 1.5),
+    )
+
+    window_s = min(cfg.get("clip_max", 35.0), 20.0)
+    hop_s = 5.0
+    lex_windows = score_windows_with_lexicon(
+        words, lexicon, extra_phrases, window_s, hop_s, duration
+    )
+
+    # Also seed peaks from baseline-relative energy spikes
+    energy_peaks = [
+        e for e in energy
+        if e.get("relative_score", 0) >= 0.55
+    ]
+
+    candidates = []
+    for win in lex_windows:
+        peak = win["peak_time"]
+        # Nearest relative energy around the peak
+        nearby = [e for e in energy if abs(e["start"] - peak) <= 3.0]
+        rel = max((e.get("relative_score", 0) for e in nearby), default=0.3)
+        score = round(0.65 * win["lex_score"] + 0.35 * rel, 3)
+        if score < score_threshold:
+            continue
+        start, end = snap_clip_boundaries(
+            peak, duration, energy,
+            pre_roll_min=cfg["pre_roll_min"], pre_roll_max=cfg["pre_roll_max"],
+            clip_min=cfg["clip_min"], clip_max=cfg["clip_max"],
+        )
+        candidates.append({
+            "start": start,
+            "end": end,
+            "duration": round(end - start, 2),
+            "score": score,
+            "peak_time": round(peak, 2),
+            "hook": (win["hook"] or "Card-show pull")[:60],
+            "reason": f"Lexicon cues: {', '.join(win['matched_cues'][:4])}; relative energy {rel:.2f}",
+            "matched_cues": win["matched_cues"],
+            "method": "speech-lexicon",
+            "lex_score": win["lex_score"],
+            "energy_score": round(rel, 3),
+        })
+
+    # Energy-only peaks (no lexicon) still qualify at a higher relative threshold
+    for e in energy_peaks:
+        if e.get("relative_score", 0) < 0.75:
+            continue
+        peak = e["start"]
+        # Skip if already covered by a lexicon candidate nearby
+        if any(abs(c["peak_time"] - peak) < 8.0 for c in candidates):
+            continue
+        score = round(0.55 * e["relative_score"], 3)
+        if score < score_threshold:
+            continue
+        start, end = snap_clip_boundaries(
+            peak, duration, energy,
+            pre_roll_min=cfg["pre_roll_min"], pre_roll_max=cfg["pre_roll_max"],
+            clip_min=cfg["clip_min"], clip_max=cfg["clip_max"],
+        )
+        candidates.append({
+            "start": start,
+            "end": end,
+            "duration": round(end - start, 2),
+            "score": score,
+            "peak_time": round(peak, 2),
+            "hook": f"Energy spike at {int(peak)}s",
+            "reason": f"Baseline-relative energy z={e.get('z', 0):.2f}",
+            "matched_cues": [],
+            "method": "baseline-energy",
+            "lex_score": 0.0,
+            "energy_score": e.get("relative_score", 0),
+        })
+
+    # Optional chunk filtering: keep peaks whose window falls in chunk grid
+    if chunk_duration and chunk_duration > 0:
+        chunked = []
+        for c in candidates:
+            chunk_idx = int(c["peak_time"] // chunk_duration)
+            c = dict(c)
+            c["chunk"] = chunk_idx
+            chunked.append(c)
+        candidates = chunked
+
+    return finalize_highlights(
+        candidates,
+        top_n=None if all_moments else top_n,
+        overlap_threshold=overlap_threshold,
+        score_threshold=score_threshold,
+    )
+
+
+def detect_highlights_card_show(video_path, words=None, top_n=5, all_moments=False,
+                                score_threshold=None, overlap_threshold=0.5,
+                                chunk_duration=90, lexicon_extra=None,
+                                min_clip=None, max_clip=None):
+    """Card-show / Whatnot detection: lexicon + baseline-relative energy. No chat required."""
+    cfg = load_card_show_preset()
+    if min_clip is not None:
+        cfg["clip_min"] = float(min_clip)
+    if max_clip is not None:
+        cfg["clip_max"] = float(max_clip)
+    threshold = cfg["score_threshold"] if score_threshold is None else float(score_threshold)
+    extra = lexicon_extra or []
+    print(
+        f"Card-show mode: lexicon={len(cfg['lexicon'])}+{len(extra)} phrases, "
+        f"threshold={threshold}, chunk={chunk_duration}s, all_moments={all_moments}",
+        file=sys.stderr,
+    )
+    return detect_speech_lexicon_highlights(
+        video_path, words, cfg["lexicon"], extra, cfg,
+        top_n=top_n, overlap_threshold=overlap_threshold,
+        all_moments=all_moments, score_threshold=threshold,
+        chunk_duration=chunk_duration,
+    )
+
+
+def detect_highlights_stream_mode(video_path, chat_messages, min_clip=10, max_clip=60,
+                                  top_n=5, speech_fallback=False, overlap_threshold=0.5,
+                                  chunk_duration=None, all_moments=False,
+                                  score_threshold=0.4, lexicon_extra=None):
     """Stream-highlights mode: chat bursts > RMS > speech-lexicon.
-    
+
     Priority 1: Chat burst analysis (if chat_messages provided)
     Priority 2: RMS loudness (always available)
     Priority 3: Speech-lexicon via faster-whisper (if speech_fallback=True)
-    
+
     Args:
         video_path: Path to video file
         chat_messages: List of chat messages with 't', 'user', 'text' keys (or None)
@@ -294,49 +632,52 @@ def detect_highlights_stream_mode(video_path, chat_messages, min_clip=10, max_cl
         top_n: Number of highlights to return
         speech_fallback: Enable faster-whisper speech-lexicon fallback
         overlap_threshold: Overlap ratio threshold for deduplication
-        
+        chunk_duration: When set, slide detection windows by this hop (stream chunking)
+        all_moments: Return every qualifying moment above score_threshold
+        score_threshold: Minimum score to keep
+        lexicon_extra: Extra lexicon phrases for speech fallback
+
     Returns:
         List of highlight dicts
     """
-    # Get video duration
-    result = subprocess.run([
-        "ffprobe", "-v", "error", "-show_entries", "format=duration",
-        "-of", "default=noprint_wrappers=1:nokey=1", str(video_path)
-    ], capture_output=True, text=True)
-    duration = float(result.stdout.strip())
-    
+    duration = probe_duration(video_path)
+    hop = 5
+    if chunk_duration and chunk_duration > 0:
+        # Use chunk_duration as the primary scan stride for long VODs
+        hop = max(5, min(int(chunk_duration), 30))
+
     # Priority 1: Chat burst analysis
     if chat_messages and len(chat_messages) > 0:
         print(f"Using chat burst analysis ({len(chat_messages)} messages)", file=sys.stderr)
-        
+
         # Import chat_scoring
         sys.path.insert(0, str(HERE))
         from chat_scoring import analyze_chat_bursts
-        
-        # Generate window starts (every 5 seconds)
-        window_starts = list(range(0, int(duration - max_clip + 1), 5))
-        
+
+        # Generate window starts
+        window_starts = list(range(0, max(1, int(duration - max_clip + 1)), hop))
+
         # Analyze chat bursts
         chat_windows = analyze_chat_bursts(chat_messages, window_starts, max_clip)
-        
+
         # Convert to highlights format, keeping top scorers
         candidates = []
         for window in chat_windows:
-            if window["burst_score"] < 0.5:  # Minimum threshold
+            if window["burst_score"] < score_threshold:
                 continue
-            
+
             # Use peak_time from chat analysis as the hook moment
             start = max(0, window["peak_time"] - 6.0)  # 6s lead-in
             start = min(start, duration - min_clip)
             end = min(start + max_clip, duration)
-            
+
             if end - start < min_clip:
                 continue
-            
+
             # Extract hook from window start
             hook = f"Chat burst at {int(window['start'])}s"
             reason = f"Chat: {window['unique_users']} users, engagement={window['engagement_density']:.2f}"
-            
+
             candidates.append({
                 "start": round(start, 2),
                 "end": round(end, 2),
@@ -344,73 +685,100 @@ def detect_highlights_stream_mode(video_path, chat_messages, min_clip=10, max_cl
                 "score": round(window["burst_score"], 3),
                 "hook": hook,
                 "reason": reason,
-                "method": "chat-burst"
+                "method": "chat-burst",
+                "peak_time": round(window["peak_time"], 2),
             })
-        
+
         # If we have good chat signals, use them
-        if len(candidates) >= top_n:
-            return finalize_highlights(candidates, top_n, overlap_threshold)
-        
+        enough = all_moments or len(candidates) >= (top_n or 1)
+        if enough and candidates:
+            return finalize_highlights(
+                candidates, None if all_moments else top_n, overlap_threshold, score_threshold
+            )
+
         print(f"Chat analysis found {len(candidates)} candidates, falling back to RMS", file=sys.stderr)
-    
-    # Priority 2: RMS loudness analysis (always available)
+
+    # Priority 2: RMS loudness analysis (always available) — baseline-relative when possible
     print("Using RMS loudness analysis", file=sys.stderr)
     energy_segments = compute_audio_energy_simple(video_path, duration)
-    
+    energy_segments = baseline_relative_energy(energy_segments)
+
     # Generate candidate windows
     candidates = []
-    for start in range(0, int(duration - min_clip + 1), 5):
+    for start in range(0, int(duration - min_clip + 1), hop):
         end = min(start + max_clip, duration)
         if end - start < min_clip:
             continue
-        
+
         # Compute RMS energy for this window
-        relevant_energy = [e for e in energy_segments 
+        relevant_energy = [e for e in energy_segments
                           if not (e["end"] <= start or e["start"] >= end)]
         if relevant_energy:
             avg_energy = sum(e["energy"] for e in relevant_energy) / len(relevant_energy)
+            avg_rel = sum(e.get("relative_score", e["energy"]) for e in relevant_energy) / len(relevant_energy)
+            peak_seg = max(relevant_energy, key=lambda e: e.get("relative_score", e["energy"]))
+            peak_time = peak_seg["start"]
         else:
             avg_energy = 0.5
-        
-        # Simple scoring: energy is the main signal
-        score = avg_energy
-        
-        if score < 0.4:  # Minimum threshold
+            avg_rel = 0.5
+            peak_time = start + (end - start) / 2
+
+        score = 0.5 * avg_energy + 0.5 * avg_rel
+
+        if score < score_threshold:
             continue
-        
+
+        # Snap with lead-in around the loudest point in the window
+        snap_start = max(0, peak_time - 6.0)
+        snap_end = min(duration, snap_start + max_clip)
+        if snap_end - snap_start < min_clip:
+            continue
+
         candidates.append({
-            "start": round(start, 2),
-            "end": round(end, 2),
-            "duration": round(end - start, 2),
+            "start": round(snap_start, 2),
+            "end": round(snap_end, 2),
+            "duration": round(snap_end - snap_start, 2),
             "score": round(score, 3),
-            "hook": f"High energy at {start}s",
-            "reason": f"RMS energy: {avg_energy:.2f}",
-            "method": "rms-loudness"
+            "hook": f"High energy at {int(peak_time)}s",
+            "reason": f"RMS energy: {avg_energy:.2f}, relative: {avg_rel:.2f}",
+            "method": "rms-loudness",
+            "peak_time": round(peak_time, 2),
         })
-    
+
     # If we have enough RMS candidates, use them
-    if len(candidates) >= top_n or not speech_fallback:
-        return finalize_highlights(candidates, top_n, overlap_threshold)
-    
-    # Priority 3: Speech-lexicon fallback (optional, requires faster-whisper)
+    enough = all_moments or len(candidates) >= (top_n or 1) or not speech_fallback
+    if enough and (candidates or not speech_fallback):
+        return finalize_highlights(
+            candidates, None if all_moments else top_n, overlap_threshold, score_threshold
+        )
+
+    # Priority 3: Speech-lexicon fallback (optional, requires faster-whisper or transcript)
     if speech_fallback:
-        print("Attempting speech-lexicon fallback (faster-whisper)", file=sys.stderr)
-        try:
-            from faster_whisper import WhisperModel
-            # TODO: Implement speech-lexicon scoring
-            # This would transcribe audio and score based on speech patterns
-            print("Speech-lexicon not yet implemented, using RMS results", file=sys.stderr)
-        except ImportError:
-            print("faster-whisper not available, using RMS results", file=sys.stderr)
-    
-    return finalize_highlights(candidates, top_n, overlap_threshold)
+        print("Attempting speech-lexicon fallback", file=sys.stderr)
+        cfg = load_card_show_preset()
+        cfg["clip_min"] = float(min_clip)
+        cfg["clip_max"] = float(max_clip)
+        lex_hits = detect_speech_lexicon_highlights(
+            video_path, None, cfg["lexicon"], lexicon_extra or [], cfg,
+            top_n=top_n, overlap_threshold=overlap_threshold,
+            all_moments=all_moments, score_threshold=score_threshold,
+            chunk_duration=chunk_duration,
+        )
+        if lex_hits:
+            return lex_hits
+        print("Speech-lexicon produced no hits, using RMS results", file=sys.stderr)
+
+    return finalize_highlights(
+        candidates, None if all_moments else top_n, overlap_threshold, score_threshold
+    )
 
 
-def finalize_highlights(candidates, top_n, overlap_threshold):
-    """Sort, deduplicate and return top N highlights."""
+def finalize_highlights(candidates, top_n, overlap_threshold, score_threshold=None):
+    """Sort, filter by score, deduplicate and return top N (or all) highlights."""
     # Sort by score
+    candidates = [c for c in candidates if score_threshold is None or c.get("score", 0) >= score_threshold]
     candidates.sort(key=lambda x: x["score"], reverse=True)
-    
+
     # Remove overlapping segments (keep higher scoring ones)
     final = []
     for cand in candidates:
@@ -419,121 +787,174 @@ def finalize_highlights(candidates, top_n, overlap_threshold):
             overlap_start = max(cand["start"], selected["start"])
             overlap_end = min(cand["end"], selected["end"])
             overlap_duration = max(0, overlap_end - overlap_start)
-            
+
             min_duration = min(cand["duration"], selected["duration"])
             overlap_ratio = overlap_duration / min_duration if min_duration > 0 else 0
-            
+
             if overlap_ratio > overlap_threshold:
                 overlaps = True
                 break
-        
+
         if not overlaps:
             final.append(cand)
-            if len(final) >= top_n:
+            if top_n is not None and len(final) >= top_n:
                 break
-    
-    # Sort final results by start time
+
+    # Sort final results by start time for default/stream; card-show moments.json
+    # keeps chronological order for review, with score preserved for ranking.
     final.sort(key=lambda x: x["start"])
     return final
 
 
 def load_chat_messages(chat_path):
     """Load chat messages from JSON file.
-    
+
     Supports formats:
     - [{"t": 10.5, "user": "name", "text": "message"}, ...]
     - [{"time": 10.5, "username": "name", "message": "text"}, ...]
     """
     data = json.loads(Path(chat_path).read_text())
-    
+
     normalized = []
     for msg in data:
         # Normalize different formats
         time_val = msg.get("t") or msg.get("time") or msg.get("timestamp")
         user_val = msg.get("user") or msg.get("username") or msg.get("author")
         text_val = msg.get("text") or msg.get("message") or msg.get("content")
-        
+
         if time_val is not None:
             normalized.append({
                 "t": float(time_val),
                 "user": str(user_val or "unknown"),
                 "text": str(text_val or "")
             })
-    
+
     return normalized
 
 
+def parse_lexicon_extra(raw):
+    if not raw:
+        return []
+    if Path(raw).exists():
+        data = json.loads(Path(raw).read_text())
+        if isinstance(data, list):
+            return [str(x) for x in data]
+        return [str(x) for x in (data.get("lexicon") or data.get("phrases") or [])]
+    return [p.strip() for p in raw.split(",") if p.strip()]
+
+
 def main():
-    parser = argparse.ArgumentParser(description=__doc__, 
+    parser = argparse.ArgumentParser(description=__doc__,
                                    formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("action", choices=["detect"], help="Action to perform")
     parser.add_argument("video", help="Input video file")
     parser.add_argument("--transcript", help="Word timings JSON (captions.py format)")
     parser.add_argument("--out", required=True, help="Output highlights JSON")
-    parser.add_argument("--mode", choices=["default", "stream"], default="default",
-                       help="Detection mode: default (transcript-based) or stream (chat-burst)")
+    parser.add_argument("--mode", choices=["default", "stream", "card-show"], default="default",
+                       help="Detection mode: default, stream, or card-show")
     parser.add_argument("--chat", help="Chat messages JSON for stream mode")
     parser.add_argument("--speech-fallback", action="store_true",
                        help="Enable faster-whisper speech-lexicon fallback (stream mode)")
-    parser.add_argument("--min-clip", type=float, default=10, help="Minimum clip duration in seconds")
-    parser.add_argument("--max-clip", type=float, default=60, help="Maximum clip duration in seconds")
+    parser.add_argument("--min-clip", type=float, default=None,
+                       help="Minimum clip duration in seconds")
+    parser.add_argument("--max-clip", type=float, default=None,
+                       help="Maximum clip duration in seconds")
     parser.add_argument("--top-n", type=int, default=5, help="Number of top highlights to extract")
-    parser.add_argument("--audio-weight", type=float, default=0.3, 
+    parser.add_argument("--all-moments", action="store_true",
+                       help="Return every qualifying moment (ranked/deduped), ignoring --top-n cap")
+    parser.add_argument("--score-threshold", type=float, default=None,
+                       help="Minimum score to keep a moment (defaults vary by mode)")
+    parser.add_argument("--chunk-duration", type=int, default=90,
+                       help="Chunk / hop duration in seconds for stream and card-show modes")
+    parser.add_argument("--lexicon-extra", default=None,
+                       help="Comma-separated extra phrases, or path to a JSON list")
+    parser.add_argument("--audio-weight", type=float, default=0.3,
                        help="Weight for audio energy in scoring (0-1, default mode only)")
     parser.add_argument("--overlap-threshold", type=float, default=0.5,
                        help="Maximum overlap ratio to keep both segments (0-1)")
-    
+
     args = parser.parse_args()
-    
+
     if args.action == "detect":
         print(f"Detecting highlights in {args.video}...", file=sys.stderr)
         print(f"Mode: {args.mode}", file=sys.stderr)
-        
-        if args.mode == "stream":
+        extra = parse_lexicon_extra(args.lexicon_extra)
+
+        if args.mode == "card-show":
+            words = load_words(args.transcript) if args.transcript else None
+            highlights = detect_highlights_card_show(
+                args.video,
+                words=words,
+                top_n=args.top_n,
+                all_moments=args.all_moments,
+                score_threshold=args.score_threshold,
+                overlap_threshold=args.overlap_threshold,
+                chunk_duration=args.chunk_duration,
+                lexicon_extra=extra,
+                min_clip=args.min_clip,
+                max_clip=args.max_clip,
+            )
+        elif args.mode == "stream":
             # Stream mode: chat bursts > RMS > speech-lexicon
             chat_messages = None
             if args.chat:
                 chat_messages = load_chat_messages(args.chat)
                 print(f"Loaded {len(chat_messages)} chat messages", file=sys.stderr)
-            
+
+            min_clip = 10 if args.min_clip is None else args.min_clip
+            max_clip = 60 if args.max_clip is None else args.max_clip
+            threshold = 0.4 if args.score_threshold is None else args.score_threshold
+
             highlights = detect_highlights_stream_mode(
                 args.video,
                 chat_messages,
-                min_clip=args.min_clip,
-                max_clip=args.max_clip,
+                min_clip=min_clip,
+                max_clip=max_clip,
                 top_n=args.top_n,
                 speech_fallback=args.speech_fallback,
-                overlap_threshold=args.overlap_threshold
+                overlap_threshold=args.overlap_threshold,
+                chunk_duration=args.chunk_duration,
+                all_moments=args.all_moments,
+                score_threshold=threshold,
+                lexicon_extra=extra,
             )
         else:
             # Default mode: transcript-based
             if not args.transcript:
                 print("Error: --transcript required for default mode", file=sys.stderr)
                 sys.exit(1)
-            
+
             words = load_words(args.transcript)
             if not words:
                 print(f"Error: No words found in {args.transcript}", file=sys.stderr)
                 sys.exit(1)
-            
+
             print(f"Loaded {len(words)} words from transcript", file=sys.stderr)
-            
+
+            min_clip = 10 if args.min_clip is None else args.min_clip
+            max_clip = 60 if args.max_clip is None else args.max_clip
+
             highlights = detect_highlights(
                 args.video, words,
-                min_clip=args.min_clip,
-                max_clip=args.max_clip,
-                top_n=args.top_n,
+                min_clip=min_clip,
+                max_clip=max_clip,
+                top_n=None if args.all_moments else args.top_n,
                 audio_weight=args.audio_weight,
                 overlap_threshold=args.overlap_threshold
             )
-        
+            if args.score_threshold is not None:
+                highlights = [h for h in highlights if h.get("score", 0) >= args.score_threshold]
+
         Path(args.out).write_text(json.dumps(highlights, indent=2))
         print(f"Found {len(highlights)} highlights, saved to {args.out}", file=sys.stderr)
-        
+
         # Print summary
         for i, h in enumerate(highlights, 1):
+            cues = h.get("matched_cues") or []
+            cue_bit = f" cues={cues[:3]}" if cues else ""
             print(f"{i}. [{h['start']:.1f}s - {h['end']:.1f}s] "
-                  f"score={h['score']:.2f} \"{h['hook']}\"", file=sys.stderr)
+                  f"score={h['score']:.2f} \"{h['hook']}\"{cue_bit}", file=sys.stderr)
+
 
 if __name__ == "__main__":
     main()
