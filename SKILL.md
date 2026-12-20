@@ -44,7 +44,7 @@ kinetic type, correct logos — not grey placeholders or a talk-head TEMP divert
 - **Gaming / VOD highlight clipper**: Signals + markers + weighted chat + 9:16 layouts (GTA 6 presets, facecam layouts) (no single example; see references/clipping-gaming.md)
 - **Podcast / interview clipper**: Semantic hook/arc scoring, mid-sentence guard, optional active-speaker layouts (stacked-2speaker / face) (no single example; see references/clipping-social-campaigns.md)
 - **Social-campaign clipper**: Campaign brief + 3-hook A/B matrix + multi-aspect exports + campaign_manifest.json (no single example; see references/clipping-social-campaigns.md)
-- **Whatnot / card-show highlight clipper**: Weekly card-show recording → 9:16 pull clips + optional stitched sizzle (lexicon + baseline energy, no chat required) (no single example; see references/card-show.md)
+- **Whatnot / card-show highlight clipper**: Weekly card-show recording → 9:16 pull clips + sizzle; card/slab reveals, grade/price callouts, negotiation arcs, clip_qa gate (no single example; see references/card-show.md)
 - **Scoring & sound design (Cue)**: Compose original music synchronized to picture with dialogue ducking and mix QC (no single example; see references/scoring-workflow.md)
 - **Procedural music bed (music-skill)**: Optional zero-cost royalty-safe bed: editable MIDI composed to CC0/free instruments and stems (no paid AI audio) (no single example; see references/procedural-music.md)
 - **Update Reelsmith**: Check for and install newer versions of Reelsmith (no single example; see python3 scripts/doctor.py)
@@ -95,7 +95,7 @@ Tell me what you need — aspect ratio, length, platform, and brand — and I'll
 | **Gaming / VOD highlights (GTA 6, FPS, BR, …)** | **gaming mode**, `clipping.py --mode gaming` | **clipping-gaming.md** — signals.json, markers, weighted chat, HUD OCR (optional), 9:16 layouts (**reframing-layouts.md**) |
 | **Podcast / interview highlights** | **podcast mode**, `clipping.py --mode podcast` | **clipping-social-campaigns.md** — semantic arcs, hook scoring, mid-sentence guard, optional ASD / `--llm-rerank` |
 | **Social-campaign batch (brief + A/B hooks)** | **social-campaign mode**, `clipping.py --mode social-campaign` | **clipping-social-campaigns.md** — campaign_brief.json, 3-hook matrix, multi-aspect safe-zone intersection, campaign_manifest.json |
-| **Whatnot / card-show weekly pulls + sizzle** | **card-show mode**, `clipping.py --mode card-show` | **card-show.md** — lexicon + baseline-relative energy (no chat required), framing for overhead shots, moments.json, optional sizzle stitch |
+| **Whatnot / card-show weekly pulls + sizzle** | **card-show mode**, `clipping.py --mode card-show` | **card-show.md** — lexicon + baseline-relative energy, card/slab reveals + grade/price callouts (`card_visuals.py`), negotiation arcs, noisy-floor audio, per-clip `clip_qa.py` editorial gate |
 | Diagrams / math, Lottie, cut user footage, transcribe | Manim, Lottie, auto-editor, parakeet | helpers.md |
 | Script or VO lines | 2–3 options + `script_lint.py` | scriptwriting.md, voiceover.md |
 | Captions (SRT/VTT/ASS, burn-in) | `captions.py` | captions.md |
@@ -156,9 +156,11 @@ Pre-render: rehearse timed on-screen words at their BRIEF frames (`storyboard.md
 `capabilities.py` features on/off | `brand.py` validate, bundle, from-logo, from-site | `reelsmith.py` list,
 sample, render, loop, seam | `script_lint.py` | `beats.py` grid, snap, fit, synth, lock | `stock.py` search, fetch,
 credit (API keys only, `--dry-run`) | `captions.py` build/burn | `review.py` check (cut list, clicks at cuts,
-decoded export, title persistence, muted phone-width, pace / weak-second), audit (static motion audit; runs
-automatically during render in WARNING-ONLY mode), pace, approve, status |
+decoded export, title persistence, muted phone-width, pace / weak-second, clip editorial QA), audit (static motion audit; runs
+automatically during render in WARNING-ONLY mode), pace, clip-qa, approve, status |
 `pace_review.py` weak-second / motion-energy analyzer (FFmpeg + stdlib; NumPy optional) |
+`clip_qa.py` per-clip editorial QA (10 rules → clip_qa.json) |
+`card_visuals.py` card-show close-ups, grade/price callouts, negotiation arcs |
 `export.py` run, overlay, list, loudnorm | `youtube_prep.py` | `presets.json`.
 `capcut_beatfit.py` constant-BPM fit with kick phase (capcut-style recipe).
 `procedural_music.py` optional music-skill bed brief + duck plan (detect install; never auto-installs).

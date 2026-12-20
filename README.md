@@ -26,7 +26,7 @@ Every example was rendered end to end on Linux before packaging.
 | **Gaming / VOD highlight clipper** — Signals + markers + weighted chat + 9:16 layouts (GTA 6 presets, facecam layouts) | See references/clipping-gaming.md |
 | **Podcast / interview clipper** — Semantic hook/arc scoring, mid-sentence guard, optional active-speaker layouts (stacked-2speaker / face) | See references/clipping-social-campaigns.md |
 | **Social-campaign clipper** — Campaign brief + 3-hook A/B matrix + multi-aspect exports + campaign_manifest.json | See references/clipping-social-campaigns.md |
-| **Whatnot / card-show highlight clipper** — Weekly card-show recording → 9:16 pull clips + optional stitched sizzle (lexicon + baseline energy, no chat required) | See references/card-show.md |
+| **Whatnot / card-show highlight clipper** — Weekly card-show recording → 9:16 pull clips + sizzle; card/slab reveals, grade/price callouts, negotiation arcs, clip_qa gate | See references/card-show.md |
 | **Scoring & sound design (Cue)** — Compose original music synchronized to picture with dialogue ducking and mix QC | See references/scoring-workflow.md |
 | **Procedural music bed (music-skill)** — Optional zero-cost royalty-safe bed: editable MIDI composed to CC0/free instruments and stems (no paid AI audio) | See references/procedural-music.md |
 | **Update Reelsmith** — Check for and install newer versions of Reelsmith | See python3 scripts/doctor.py |
@@ -52,7 +52,7 @@ Click a preview to open the full MP4 (with sound). All of these were rendered by
 - `references/`: brand kit, capabilities and keys, templates, scriptwriting, voiceover, music, stock media,
   captions, platform specs, loudness and accessibility, motion design (showreel kinetic type, taste numbers, and motion grammar), kinetic type recipes,
   transitions, music (beat grid, cue sheet, launch sync taps and bed-relative levels), review and QA, YouTube publishing, HyperFrames (harness: reference, then data, then motion), Remotion, AI generation (quotes only), helpers,
-  client sizzle, brand QA, storyboard (the frame-numbered BRIEF), the optional offline finish pass (`finish-pass.md`), the optional Cue scoring and sound-design lane (`scoring-workflow.md`, v5.9.0), the Whatnot / card-show highlight clipper (`card-show.md`, v5.10.0), the optional procedural music-skill bed lane (`procedural-music.md`, v5.11.0), pace / decoded-export QA (`pace_review.py`, v5.12.0), gaming clipping (`clipping-gaming.md`, layouts in `reframing-layouts.md`, v5.13.0), and podcast / social-campaign clipping (`clipping-social-campaigns.md`, v5.14.0). House launch recipes live in `references/templates.md`.
+  client sizzle, brand QA, storyboard (the frame-numbered BRIEF), the optional offline finish pass (`finish-pass.md`), the optional Cue scoring and sound-design lane (`scoring-workflow.md`, v5.9.0), the Whatnot / card-show highlight clipper (`card-show.md`, v5.10.0 / visual upgrades + `clip_qa.py` in v5.15.0), the optional procedural music-skill bed lane (`procedural-music.md`, v5.11.0), pace / decoded-export QA (`pace_review.py`, v5.12.0), gaming clipping (`clipping-gaming.md`, layouts in `reframing-layouts.md`, v5.13.0), and podcast / social-campaign clipping (`clipping-social-campaigns.md`, v5.14.0). House launch recipes live in `references/templates.md`.
 - `scripts/`: `capabilities.py`, `doctor.py`, `brand.py`, `reelsmith.py`, `script_lint.py`, `beats.py`, `stock.py`, `captions.py`,
   `review.py`, `pace_review.py`, `export.py`, `youtube_prep.py`, `clipping.py`, `signals.py`, `markers.py`, `layouts.py`, `hud_events.py`, `finish_pass.py`, `sfx_cues.py`, `procedural_music.py`, `presets.json`. Python 3.10+ standard library; Pillow and librosa optional.
 - `templates/`: product-launch, event-recap, testimonial, countdown-teaser, stat-callout, slides-presentation
@@ -170,9 +170,9 @@ Models (with SHA-256 verification):
 
 Without models, stream-highlights mode falls back to OpenCV Haar cascade (no downloads).
 
-### Whatnot / card-show mode (v5.10.0)
+### Whatnot / card-show mode (v5.10.0 → v5.15.0)
 
-Weekly card-show recordings → individual 9:16 pull clips + optional stitched sizzle. No chat history required. Free and local by default. See `references/card-show.md`.
+Weekly card-show recordings → individual 9:16 pull clips + optional stitched sizzle. No chat history required. Free and local by default. v5.15.0 adds card/slab reveal detection, grade/price callouts, negotiation arcs (`card_visuals.py`), and per-clip editorial QA (`clip_qa.py`). See `references/card-show.md`.
 
 ```bash
 python3 scripts/clipping.py process show.mp4 \
@@ -185,7 +185,7 @@ python3 scripts/clipping.py process show.mp4 \
   --top-n 5
 ```
 
-Outputs: `clips/`, `moments.json`, `contact.jpg`, and `sizzle/weekly_sizzle_9x16.mp4`. Review the contact sheet and moments manifest, then post manually (no auto-posting).
+Outputs: `clips/` (including `card_visuals.json` / `clip_qa.json`), `moments.json`, `contact.jpg`, and `sizzle/weekly_sizzle_9x16.mp4`. Review the contact sheet and moments manifest, then post manually (no auto-posting).
 
 ### Usage
 

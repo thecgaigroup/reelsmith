@@ -5,6 +5,24 @@ All notable changes to Reelsmith will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [5.15.0] - 2026-12-20
+
+### Added
+
+- **Card-show visual upgrades + decoded clip editorial QA** — PR C (final) of the clipping expansion:
+  - `scripts/card_visuals.py` — card/slab close-up detection (centered rectangular geometry + high edge-density), reveal timestamps, optional OCR grade/price callouts (`grade`, `comp_price`, `ask_price`, `deal_price`) with manual metadata fallback inside platform safe zones, negotiation-arc tagging (opening ask → counteroffer → tension/comp → deal/pass), noisy-floor audio guidance (local FFmpeg RNNoise/`afftdn` default, $0; paid `--voice-isolator` opt-in only)
+  - `scripts/clip_qa.py` — ten editorial QA rules → per-clip `clip_qa.json` (hook in 1.5s, title ≥1.0s, sentence/beat boundaries + payoff, safe-zone overlays, caption/facecam/HUD collisions, frozen/weak seconds via pace_review, end-card/CTA, −14 LUFS / ≤ −1 dBTP, gaming spoiler/cutscene, campaign disclosure/handle/watermark)
+  - Wired into `--mode card-show` (`highlights.py` arc annotation; `clipping.py` sidecars) and `review.py check` / `review.py clip-qa`
+  - CLI: `--card-metadata`, `--voice-isolator`, `--ocr-callouts`, `--no-card-visuals`, `--no-clip-qa`
+- **Docs** — `references/card-show.md` reveal/callout/arc/audio sections; `references/clipping.md` clip_qa + card_visuals notes; SKILL + capabilities menu
+- **Tests** — `scripts/test_card_visuals_clip_qa.py` (offline mocks/fixtures for every QA rule + visuals); wired into `.github/workflows/ci.yml`
+
+### Notes
+
+- Existing `card-show` framing / clean-voice / all-moments / lexicon defaults and outputs stay backward-compatible; new JSON sidecars are additive.
+- No new required heavy dependencies. Tesseract OCR and paid voice isolators stay optional.
+- Strictly MIT/Apache/BSD techniques; no AGPL or noncommercial code copied.
+
 ## [5.14.0] - 2026-12-20
 
 ### Added

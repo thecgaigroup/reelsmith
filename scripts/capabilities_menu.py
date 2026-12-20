@@ -130,7 +130,7 @@ CAPABILITIES = [
     },
     {
         "name": "Whatnot / card-show highlight clipper",
-        "description": "Weekly card-show recording → 9:16 pull clips + optional stitched sizzle (lexicon + baseline energy, no chat required)",
+        "description": "Weekly card-show recording → 9:16 pull clips + sizzle; card/slab reveals, grade/price callouts, negotiation arcs, clip_qa gate",
         "template": None,  # clipping.py --mode card-show workflow
         "example": None,  # No single example file
         "reference": "references/card-show.md",

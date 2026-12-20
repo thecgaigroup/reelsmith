@@ -85,6 +85,18 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
+## Card-show visuals & clip editorial QA (v5.15.0)
+
+`scripts/card_visuals.py` and `scripts/clip_qa.py` are original Reelsmith helpers (MIT). They reuse in-repo patterns only:
+
+- Optional OCR availability / graceful no-op — same contract as `scripts/hud_events.py`
+- Safe-zone collision checks — `scripts/layouts.py`
+- Sentence-boundary helpers — `scripts/semantic_clips.py`
+- Pace / weak-second and title-persistence enrichment — `scripts/pace_review.py` / `scripts/review.py` (Cinetic-inspired concepts already attributed below)
+- Local denoise hook — `scripts/clean_voice.py` (FFmpeg `afftdn` / optional RNNoise `arnndn`; DeepFilterNet remains optional MIT)
+
+No AGPL or noncommercial code was copied. Paid voice-isolator paths are documented opt-in stubs only (not bundled).
+
 ## Cinetic (v3 concepts)
 
 Pace / weak-second review and decoded-export QA checks adapt free techniques from [Cinetic](https://github.com/Leonxlnx/cinetic) by Leonxlnx.

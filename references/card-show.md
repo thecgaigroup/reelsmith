@@ -60,6 +60,26 @@ python3 scripts/clipping.py process /path/to/show_clips/ \
 | **`--top-n`** | Caps the stitched sizzle (and clip export when `--all-moments` is off) |
 | **`--chunk-duration`** | Wired into detection hop / chunk tagging (default 90 s) |
 
+## Visual reveals, callouts, and negotiation arcs (v5.15.0)
+
+`scripts/card_visuals.py` adds additive sidecars (defaults on; disable with `--no-card-visuals`):
+
+| Feature | Behavior |
+|---------|----------|
+| **Card / slab close-up** | Centered rectangular geometry + high edge-density frames → close-up hits and **reveal** timestamps |
+| **Grade / price callouts** | Optional OCR (`--ocr-callouts`) or `--card-metadata` JSON fallback → overlay specs for `grade`, `comp_price`, `ask_price`, `deal_price` inside platform safe zones |
+| **Negotiation arc** | Tags opening ask → counteroffer → tension/comp check → deal/pass payoff from transcript words and lexicon cues (also annotated onto `moments.json`) |
+| **Editorial QA** | Per-clip `clip_qa.json` via `scripts/clip_qa.py` (10 rules); also feeds `review.py check` |
+
+```bash
+# Manual grades/prices when OCR is unavailable
+python3 scripts/clipping.py process show.mp4 --out output/week_NN --mode card-show \
+  --all-moments --card-metadata grades.json
+
+# grades.json example
+# { "grade": "PSA 10", "ask_price": 450, "comp_price": 380, "deal_price": 400 }
+```
+
 ## Framing
 
 Card shows are often overhead hands-on-cards with no face in frame.
@@ -78,13 +98,15 @@ Default for `--mode card-show` is `card`.
 
 ```text
 OUTPUT/
-  moments.json                 # all detected highlights (when --all-moments)
+  moments.json                 # all detected highlights (when --all-moments); may include negotiation_arc
   contact.jpg                  # review sheet
   transcript.json              # word timings when available
   clips/
     clip_001/
       video.mp4                # 9:16, captions burned, optional clean-voice
       highlight.json
+      card_visuals.json        # close-ups, callouts, arc, audio plan (v5.15.0)
+      clip_qa.json             # 10 editorial QA rules (v5.15.0)
       contact.jpg
       captions.*
     ...
@@ -99,6 +121,7 @@ OUTPUT/
 
 - **Individual pull clips** — live host hype voice is the hero. Never replaced by voiceover.
 - **`--clean-voice`** — DeepFilterNet when installed; otherwise FFmpeg `highpass` + `afftdn` (or highpass-only). Core deps stay lightweight and MIT-clean.
+- **Noisy show floor** — card-show floors are loud (shuffling, HVAC, crowd). Default cleanup stays **local FFmpeg** RNNoise (`arnndn` when the model is present) / `afftdn` via `--clean-voice` ($0). Paid `--voice-isolator` is opt-in only and never the default.
 - **Sizzle only** — `--vo none|kokoro` may add a short 2–3 s intro hook ("This week's biggest pulls"). Never clone or imitate the host (`references/voiceover.md`).
 
 Sizzle stitch (`scripts/sizzle_stitch.py`): top-N in build-up order (best last), beat-aware cuts via `beats.py`, music bed ducked under live speech, two-pass loudnorm (−14 LUFS / −1.5 dBTP) via `export.py`.

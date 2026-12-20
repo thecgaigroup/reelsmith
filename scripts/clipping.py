@@ -5,6 +5,8 @@
   clipping.py process VIDEO --out DIR --mode stream-highlights [--chat chat.json]
   clipping.py process VIDEO_OR_FOLDER --out DIR --mode card-show --all-moments --sizzle
       [--framing card] [--clean-voice] [--vo none|kokoro]
+      [--card-metadata grades.json] [--ocr-callouts] [--voice-isolator]
+      [--no-card-visuals] [--no-clip-qa]
   clipping.py process VIDEO --out DIR --mode gaming --game gta
       [--chat chat.json] [--twitch-vod-chat vod.json] [--markers markers.csv]
       [--layout facecam-overlay] [--facecam-rect x,y,w,h] [--chat-lead 8]
@@ -724,12 +726,18 @@ def process_card_show(video_source, output_dir, transcript_path=None,
                       all_moments=True, score_threshold=None, framing="card",
                       profanity_mask=True, clean_voice=False, sizzle=False,
                       vo="none", also_16x9=False, lexicon_extra=None,
-                      music=None, rights_confirmed=False):
+                      music=None, rights_confirmed=False,
+                      card_metadata=None, voice_isolator=False,
+                      card_visuals=True, clip_qa=True, enable_ocr=False):
     """Whatnot / card-show highlight clipper.
 
     Free & local by default: lexicon + baseline-relative energy (no chat required).
     Outputs clips/, moments.json, optional sizzle/, and a contact sheet.
     Host live voice stays the hero on individual clips; optional VO is sizzle-only.
+
+    Additive v5.15.0 sidecars (defaults on; do not change framing/clean-voice defaults):
+      - card_visuals.json (close-ups, callouts, negotiation arc, noisy-floor plan)
+      - clip_qa.json (10 editorial QA rules)
     """
     output_dir = Path(output_dir)
     clips_root = output_dir / "clips"
@@ -832,12 +840,19 @@ def process_card_show(video_source, output_dir, transcript_path=None,
         if clean_voice:
             from clean_voice import clean_voice as do_clean, mux_cleaned_audio
             cleaned_wav = clip_dir / "voice_clean.wav"
-            info = do_clean(cropped_clip, cleaned_wav)
+            if voice_isolator:
+                from card_visuals import apply_noisy_floor_cleanup
+                info = apply_noisy_floor_cleanup(
+                    cropped_clip, cleaned_wav, voice_isolator=True
+                )
+            else:
+                info = do_clean(cropped_clip, cleaned_wav)
             muxed = clip_dir / "video_clean.mp4"
             mux_cleaned_audio(cropped_clip, cleaned_wav, muxed)
             muxed.replace(cropped_clip)
             print(f"  clean-voice: {info['method']}", file=sys.stderr)
 
+        clip_words_shifted = []
         if words:
             clip_words = [w for w in words if start <= w["start"] < end]
             shifted_words = shift_captions(clip_words, start)
@@ -845,6 +860,7 @@ def process_card_show(video_source, output_dir, transcript_path=None,
                 if profanity_mask:
                     from profanity_mask import mask_profanity_in_words
                     shifted_words = mask_profanity_in_words(shifted_words, enabled=True)
+                clip_words_shifted = shifted_words
                 clip_words_json = clip_dir / "words.json"
                 clip_words_json.write_text(json.dumps(shifted_words, indent=2))
                 run_cmd([
@@ -869,12 +885,52 @@ def process_card_show(video_source, output_dir, transcript_path=None,
         # Per-clip contact sheet
         make_contact_sheet(cropped_clip, clip_dir / "contact.jpg")
 
+        card_vis_path = None
+        clip_qa_path = None
+        if card_visuals:
+            try:
+                from card_visuals import analyze_card_visuals, write_card_visuals, format_summary as cv_sum
+                cv_report = analyze_card_visuals(
+                    cropped_clip,
+                    words=clip_words_shifted or None,
+                    matched_cues=highlight.get("matched_cues"),
+                    metadata=card_metadata,
+                    voice_isolator=voice_isolator,
+                    enable_ocr=enable_ocr,
+                )
+                card_vis_path = clip_dir / "card_visuals.json"
+                write_card_visuals(cv_report, card_vis_path)
+                print(f"  {cv_sum(cv_report)}", file=sys.stderr)
+            except Exception as exc:
+                print(f"  card_visuals skipped: {exc}", file=sys.stderr)
+
+        if clip_qa:
+            try:
+                from clip_qa import analyze_clip, write_clip_qa, format_summary as qa_sum
+                qa_report = analyze_clip(
+                    cropped_clip,
+                    mode="card-show",
+                    words=clip_words_shifted or None,
+                    fixtures={
+                        "talking": bool(clip_words_shifted),
+                        "motion_energy_first_s": 0.12 if highlight.get("energy_score", 0) >= 0.4 else None,
+                        "on_screen_text_at_0": bool(highlight.get("matched_cues")),
+                    },
+                )
+                clip_qa_path = clip_dir / "clip_qa.json"
+                write_clip_qa(qa_report, clip_qa_path)
+                print(f"  {qa_sum(qa_report)}", file=sys.stderr)
+            except Exception as exc:
+                print(f"  clip_qa skipped: {exc}", file=sys.stderr)
+
         results.append({
             "clip_dir": str(clip_dir),
             "highlight": highlight,
             "video": str(cropped_clip),
             "method": highlight.get("method", "card-show"),
             "matched_cues": highlight.get("matched_cues", []),
+            "card_visuals": str(card_vis_path) if card_vis_path else None,
+            "clip_qa": str(clip_qa_path) if clip_qa_path else None,
         })
 
     # Global contact sheet from first clip or source mid-frame strip
@@ -914,6 +970,9 @@ def process_card_show(video_source, output_dir, transcript_path=None,
         "clips_processed": len(results),
         "clips_failed": 0,
         "clean_voice": clean_voice,
+        "voice_isolator": bool(voice_isolator),
+        "card_visuals": bool(card_visuals),
+        "clip_qa": bool(clip_qa),
         "sizzle": sizzle_info,
         "moments_json": str(moments_json),
         "contact_sheet": str(contact) if contact.exists() else None,
@@ -1456,6 +1515,16 @@ def main():
     parser.add_argument("--music", help="Optional music bed for the sizzle")
     parser.add_argument("--lexicon-extra", default=None,
                        help="Extra card-show phrases (comma list or JSON path)")
+    parser.add_argument("--card-metadata", default=None,
+                       help="Manual grade/price JSON for card-show callouts (OCR fallback)")
+    parser.add_argument("--voice-isolator", action="store_true",
+                       help="Opt-in paid voice isolator for card-show (default: local FFmpeg denoise only)")
+    parser.add_argument("--no-card-visuals", action="store_true",
+                       help="Disable card_visuals.json sidecars (card-show)")
+    parser.add_argument("--no-clip-qa", action="store_true",
+                       help="Disable per-clip clip_qa.json editorial QA")
+    parser.add_argument("--ocr-callouts", action="store_true",
+                       help="Enable optional Tesseract OCR for card grade/price callouts")
     parser.add_argument("--speech-fallback", action="store_true",
                        help="Enable speech-lexicon fallback in stream-highlights mode")
     parser.add_argument("--brief", help="campaign_brief.json (social-campaign mode)")
@@ -1495,6 +1564,11 @@ def main():
                 lexicon_extra=args.lexicon_extra,
                 music=args.music,
                 rights_confirmed=args.rights_confirmed,
+                card_metadata=args.card_metadata,
+                voice_isolator=args.voice_isolator,
+                card_visuals=not args.no_card_visuals,
+                clip_qa=not args.no_clip_qa,
+                enable_ocr=args.ocr_callouts,
             )
         elif args.mode == "gaming":
             if args.video.startswith(("http://", "https://")) and not args.rights_confirmed:

@@ -681,11 +681,45 @@ def detect_speech_lexicon_highlights(video_path, words, lexicon, extra_phrases,
     )
 
 
+def annotate_card_show_visuals(moments, words=None):
+    """Attach negotiation-arc tags (and optional grade/price cues) without changing scores.
+
+    Additive sidecar fields for v5.15.0 card_visuals; selection/ranking unchanged.
+    """
+    try:
+        from card_visuals import parse_grade_text, parse_price_text, tag_negotiation_arc
+    except ImportError:
+        return moments
+    out = []
+    for m in moments or []:
+        mm = dict(m)
+        cues = list(mm.get("matched_cues") or [])
+        arc = tag_negotiation_arc(
+            words=words,
+            matched_cues=cues,
+            duration=mm.get("duration"),
+        )
+        mm["negotiation_arc"] = arc
+        cue_blob = " ".join(cues)
+        grades = parse_grade_text(cue_blob)
+        prices = parse_price_text(cue_blob)
+        if grades:
+            mm["grades"] = grades
+        if prices:
+            mm["prices"] = prices
+        out.append(mm)
+    return out
+
+
 def detect_highlights_card_show(video_path, words=None, top_n=5, all_moments=False,
                                 score_threshold=None, overlap_threshold=0.5,
                                 chunk_duration=90, lexicon_extra=None,
                                 min_clip=None, max_clip=None):
-    """Card-show / Whatnot detection: lexicon + baseline-relative energy. No chat required."""
+    """Card-show / Whatnot detection: lexicon + baseline-relative energy. No chat required.
+
+    v5.15.0: annotates moments with negotiation_arc (+ optional grade/price from cues)
+    via card_visuals helpers. Ranking and thresholds stay unchanged.
+    """
     cfg = load_card_show_preset()
     if min_clip is not None:
         cfg["clip_min"] = float(min_clip)
@@ -698,12 +732,13 @@ def detect_highlights_card_show(video_path, words=None, top_n=5, all_moments=Fal
         f"threshold={threshold}, chunk={chunk_duration}s, all_moments={all_moments}",
         file=sys.stderr,
     )
-    return detect_speech_lexicon_highlights(
+    moments = detect_speech_lexicon_highlights(
         video_path, words, cfg["lexicon"], extra, cfg,
         top_n=top_n, overlap_threshold=overlap_threshold,
         all_moments=all_moments, score_threshold=threshold,
         chunk_duration=chunk_duration,
     )
+    return annotate_card_show_visuals(moments, words=words)
 
 
 def detect_highlights_stream_mode(video_path, chat_messages, min_clip=10, max_clip=60,
