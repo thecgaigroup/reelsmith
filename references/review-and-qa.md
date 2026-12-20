@@ -10,15 +10,24 @@ license, the voice (free or paid with a quote), and the aspects. Use `--dry-run`
 ## After the draft: review package
     review.py check out/x-9x16.mp4 --out out/_review --preset reels --job out/job.json --music-credits credits.json
 Writes `preview.mp4` (low-res, timecoded), `contact.jpg`, `safe.jpg` (platform safe-zone overlay),
-`scenes.jpg` (one labeled frame per scene), `phone.jpg` (frames at phone size: can you read it?), `review.md`
-and `review.json`.
+`scenes.jpg` (one labeled frame per scene), `phone.jpg` (frames at phone size: can you read it?),
+`phone_mute.jpg` (standardized muted phone-width strip), `pace.json` + optional `pace_strip.jpg`
+(weak-second / motion-energy windows), `review.md` and `review.json`.
 
 Automatic checks: resolution/fps/duration vs preset; loudness (integrated LUFS + true peak); black frames;
 dead air; frozen stretches and frozen endings; photosensitive flashes (WCAG 2.3.1 heuristic: at most 3 per
-second); scene timing vs job.json (each scene long enough to read).
+second); scene timing vs job.json (each scene long enough to read); **decoded export** (PTS monotonicity,
+decoded frame count vs packets, seeking sanity); **title persistence** (frame 0 vs frame 1; catches 1-frame
+title flashes); **muted phone-width** artifact; **pace / weak-second** windows (flags ≥2 s dead stretches).
+
+Standalone pace pass (same analyzer):
+
+    python3 scripts/pace_review.py out/x-9x16.mp4 --out out/_review/pace.json --strip out/_review/pace_strip.jpg
+    # or: python3 scripts/review.py pace out/x-9x16.mp4 --out pace.json
 
 The agent must also look at the images: clipped or overflowing text, literal `*`, overlaps (captions vs UI),
-blank scenes, logo legibility, text inside safe zones, spelling of names and numbers, and credits present.
+blank scenes, logo legibility, text inside safe zones, spelling of names and numbers, end-card truncation,
+muted phone-width clarity, intentional vs accidental quiet windows, and credits present.
 
 ## Deterministic look match (optional)
 

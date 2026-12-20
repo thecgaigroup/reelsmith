@@ -133,16 +133,22 @@ Stay on this lane until the user explicitly pivots. No Flashtalk or interview TE
 4. **Draft:** `reelsmith.py render … --aspect 16x9,9x16,1x1 --music track.mp3|synth --vo auto --draft`.
    Motion audit runs automatically during render (WARNING-ONLY by default; findings logged but do not block).
 5. **Review gate:** `review.py check VIDEO --out OUT/_review --preset P --job OUT/job.json`; look at
-   scenes.jpg, safe.jpg, phone.jpg; run brand-qa.md for client work; fix; send the preview; on the user's yes,
+   scenes.jpg, safe.jpg, phone.jpg, phone_mute.jpg, pace.json / pace_strip.jpg; run brand-qa.md for client work
+   (muted phone-width, end-card truncation, pace / weak seconds); fix; send the preview; on the user's yes,
    `review.py approve`.
 6. **Final + export:** render without `--draft`, then `export.py run VIDEO --preset reels,tiktok,youtube
    --review OUT/_review --out OUT/delivery` (refuses without approval). YouTube: `youtube_prep.py` (never uploads).
 7. **Deliver:** attach files with one line each (aspect, length, LUFS), credits, AI disclosure when needed; offer re-cuts.
 
+Pre-render: rehearse timed on-screen words at their BRIEF frames (`storyboard.md`, `brand-qa.md`) before the long render.
+
 ## Scripts (`scripts/`)
 `capabilities.py` features on/off | `brand.py` validate, bundle, from-logo, from-site | `reelsmith.py` list,
 sample, render, loop, seam | `script_lint.py` | `beats.py` grid, snap, fit, synth, lock | `stock.py` search, fetch,
-credit (API keys only, `--dry-run`) | `captions.py` build/burn | `review.py` check (incl. cut list, clicks at cuts), audit (static motion audit; runs automatically during render in WARNING-ONLY mode), approve, status |
+credit (API keys only, `--dry-run`) | `captions.py` build/burn | `review.py` check (cut list, clicks at cuts,
+decoded export, title persistence, muted phone-width, pace / weak-second), audit (static motion audit; runs
+automatically during render in WARNING-ONLY mode), pace, approve, status |
+`pace_review.py` weak-second / motion-energy analyzer (FFmpeg + stdlib; NumPy optional) |
 `export.py` run, overlay, list, loudnorm | `youtube_prep.py` | `presets.json`.
 `capcut_beatfit.py` constant-BPM fit with kick phase (capcut-style recipe).
 `procedural_music.py` optional music-skill bed brief + duck plan (detect install; never auto-installs).

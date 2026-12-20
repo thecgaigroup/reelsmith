@@ -4,21 +4,29 @@
   review.py check VIDEO --out DIR [--preset reels] [--expect-seconds 15] [--music-credits credits.json] [--job job.json]
       -> DIR/preview.mp4 (low-res, timecoded), DIR/contact.jpg (ffmpeg tile), DIR/safe.jpg,
          DIR/scenes.jpg (one labeled frame per scene, with --job), DIR/phone.jpg (frames at phone size: can you read it?),
+         DIR/phone_mute.jpg (standardized muted phone-width pass), DIR/pace.json + optional pace_strip.jpg,
          DIR/review.md (checklist), DIR/review.json (auto results, approved=false)
   review.py approve DIR --by "name or 'user in chat'"     # record the user's OK
   review.py status DIR                                     # exit 0 only if approved
   review.py audit COMP_DIR_OR_FILE [--json report.json]    # static motion audit of a HyperFrames/Remotion comp
                                                            # (exit 1 on any FAIL; no render, no network)
+  review.py pace VIDEO [--out pace.json] [--strip strip.jpg]  # weak-second / pace review (see pace_review.py)
 
 Auto checks: resolution/fps/duration vs preset, loudness (EBU R128 integrated + true peak),
 black frames, long silence (dead air), frozen mid-video stretches, frozen ending, photosensitive flashes (WCAG 2.3.1 heuristic),
 scene timing vs job.json (every scene long enough to read), cut list (cuts/flashes/fast moves -> cuts.json),
-audio clicks at cuts.
+audio clicks at cuts, decoded export (frame count / PTS monotonicity / seeking), frame-0 vs frame-1 title
+persistence, muted phone-width pass, pace / weak-second windows.
 """
-import argparse, json, os, re, shutil, subprocess, sys, time
+import argparse, json, os, re, shutil, subprocess, sys, tempfile, time
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
+
+# Phone-width pass: ~6" feed preview widths (CSS px-ish). Vertical Shorts/Reels use the narrow width.
+PHONE_WIDTH_VERTICAL = 390
+PHONE_WIDTH_HORIZONTAL = 640
+PHONE_MUTE_TILES = 6
 
 def sh(cmd, **kw):
     return subprocess.run(cmd, capture_output=True, text=True, **kw)
@@ -220,6 +228,237 @@ def cut_clicks(v, cuts, win_ms=8, local_ms=2, ratio=12.0, floor=0.02):
             found.append((c["t"], round(best, 1)))
     return found
 
+def check_decoded_export(v):
+    """Decoded export sanity: packet PTS monotonicity, decoded frame count, seeking.
+
+    Inspired by Cinetic v3 delivered-file review checks (MIT; concepts only). Returns a dict with
+    level PASS/WARN/FAIL, detail string, and structured fields for review.json.
+    """
+    path = Path(v)
+    out = {
+        "level": "PASS",
+        "detail": "",
+        "packet_frames": None,
+        "decoded_frames": None,
+        "pts_monotonic": None,
+        "seek_ok": None,
+        "error": None,
+    }
+    r = sh([
+        "ffprobe", "-v", "error",
+        "-select_streams", "v:0",
+        "-show_entries", "packet=pts_time,flags:stream=width,height,avg_frame_rate,r_frame_rate",
+        "-of", "json", str(path),
+    ])
+    if r.returncode != 0:
+        out["level"] = "WARN"
+        out["error"] = f"ffprobe failed: {(r.stderr or '')[:120]}"
+        out["detail"] = out["error"]
+        return out
+    try:
+        js = json.loads(r.stdout or "{}")
+    except json.JSONDecodeError as e:
+        out["level"] = "WARN"
+        out["error"] = f"ffprobe parse failed: {e}"
+        out["detail"] = out["error"]
+        return out
+    packets = [p for p in (js.get("packets") or []) if "D" not in p.get("flags", "")]
+    if not packets or not all("pts_time" in p for p in packets):
+        out["level"] = "WARN"
+        out["error"] = "missing presentation timestamps"
+        out["detail"] = out["error"]
+        return out
+    # Packets are often listed in decode (DTS) order; judge presentation times after sorting.
+    times_sorted = sorted(float(p["pts_time"]) for p in packets)
+    monotonic = all(b - a > 0 for a, b in zip(times_sorted, times_sorted[1:]))
+    out["pts_monotonic"] = monotonic
+    out["packet_frames"] = len(times_sorted)
+    if not monotonic:
+        out["level"] = "FAIL"
+        out["detail"] = f"duplicate or non-increasing PTS ({len(times_sorted)} packets)"
+        return out
+
+    # Decode all frames (tiny grey) and count.
+    streams = js.get("streams") or [{}]
+    w = max(2, int(streams[0].get("width") or 2) // 16 * 2) or 64
+    h = max(2, int(streams[0].get("height") or 2) // 16 * 2) or 36
+    # Cap decode size for speed.
+    long_side = max(w, h)
+    if long_side > 96:
+        scale = 96 / long_side
+        w = max(2, int(w * scale) // 2 * 2)
+        h = max(2, int(h * scale) // 2 * 2)
+    dec = subprocess.run(
+        ["ffmpeg", "-nostdin", "-v", "error", "-xerror", "-i", str(path),
+         "-map", "0:v:0", "-an", "-vf", f"scale={w}:{h}:flags=area,format=gray",
+         "-fps_mode", "passthrough", "-f", "rawvideo", "-"],
+        capture_output=True,
+    )
+    if dec.returncode != 0:
+        out["level"] = "WARN"
+        out["error"] = f"decode failed: {(dec.stderr or b'')[:120]!r}"
+        out["detail"] = "could not decode full picture track"
+        return out
+    frame_bytes = w * h
+    raw = dec.stdout or b""
+    if frame_bytes <= 0 or len(raw) % frame_bytes != 0:
+        out["level"] = "FAIL"
+        out["detail"] = f"partial decode ({len(raw)} bytes, frame={frame_bytes})"
+        return out
+    decoded = len(raw) // frame_bytes
+    out["decoded_frames"] = decoded
+    if decoded != len(times_sorted):
+        out["level"] = "FAIL"
+        out["detail"] = f"decoded {decoded} frames vs {len(times_sorted)} PTS packets"
+        return out
+
+    # Seeking sanity: extract one frame near mid, then near start, both must succeed.
+    dur = times_sorted[-1] - times_sorted[0]
+    mid = times_sorted[0] + max(0.0, dur * 0.5)
+    seek_ok = True
+    for t in (mid, times_sorted[0]):
+        with tempfile_named(".jpg") as frame_path:
+            sr = sh([
+                "ffmpeg", "-y", "-v", "error",
+                "-ss", f"{t:.4f}", "-i", str(path),
+                "-frames:v", "1", str(frame_path),
+            ])
+            if sr.returncode != 0 or not Path(frame_path).exists() or Path(frame_path).stat().st_size < 32:
+                seek_ok = False
+                break
+    out["seek_ok"] = seek_ok
+    if not seek_ok:
+        out["level"] = "WARN"
+        out["detail"] = f"{decoded} frames, PTS ok, seek extract failed"
+        return out
+    out["detail"] = f"{decoded} frames, PTS monotonic, seek ok"
+    return out
+
+
+def tempfile_named(suffix):
+    """Context manager yielding a temp file path that is deleted on exit."""
+
+    class _Tmp:
+        def __enter__(self):
+            fd, self.path = tempfile.mkstemp(suffix=suffix)
+            os.close(fd)
+            return self.path
+
+        def __exit__(self, *exc):
+            try:
+                os.unlink(self.path)
+            except OSError:
+                pass
+            return False
+
+    return _Tmp()
+
+
+def check_title_persistence(v, fps=None):
+    """Catch a 1-frame title flash: frame 0 differs strongly from frame 1 while
+    frame 1 matches the following frames (classic 1/30 s title that vanishes).
+
+    Returns {"level", "detail", "frame0_vs_1", "frame1_vs_2", "flagged"}.
+    """
+    path = Path(v)
+    result = {
+        "level": "PASS",
+        "detail": "frame 0 persists into frame 1",
+        "frame0_vs_1": None,
+        "frame1_vs_2": None,
+        "flagged": False,
+        "error": None,
+    }
+    W, H = 160, 90
+    proc = subprocess.run(
+        ["ffmpeg", "-nostdin", "-v", "error", "-i", str(path),
+         "-vf", f"scale={W}:{H}:flags=area,format=gray",
+         "-frames:v", "3", "-f", "rawvideo", "-"],
+        capture_output=True,
+    )
+    if proc.returncode != 0:
+        result["level"] = "WARN"
+        result["error"] = "could not decode first frames"
+        result["detail"] = result["error"]
+        return result
+    raw = proc.stdout or b""
+    n = len(raw) // (W * H)
+    if n < 2:
+        result["level"] = "WARN"
+        result["error"] = "fewer than 2 decoded frames"
+        result["detail"] = result["error"]
+        return result
+    frames = [raw[i * W * H:(i + 1) * W * H] for i in range(n)]
+
+    def mean_abs(a, b):
+        if not a or not b or len(a) != len(b):
+            return 0.0
+        # Sample every 4th byte for speed on the stdlib path.
+        s = 0
+        step = 4
+        count = 0
+        for i in range(0, len(a), step):
+            s += abs(a[i] - b[i])
+            count += 1
+        return s / max(1, count)
+
+    d01 = mean_abs(frames[0], frames[1])
+    result["frame0_vs_1"] = round(d01, 2)
+    d12 = mean_abs(frames[1], frames[2]) if n >= 3 else 0.0
+    result["frame1_vs_2"] = round(d12, 2) if n >= 3 else None
+
+    # One-frame flash: large jump 0->1, then 1->2 is calm (or missing).
+    # Thresholds in grey levels (0-255); similar spirit to cut/pop detectors.
+    if d01 >= 18.0 and (n < 3 or d12 <= max(4.0, d01 * 0.25)):
+        result["flagged"] = True
+        result["level"] = "WARN"
+        fps_note = f" (~{1 / fps:.3f}s)" if fps and fps > 0 else " (~1/30 s)"
+        result["detail"] = (
+            f"frame 0 differs from frame 1 by {d01:.1f} grey levels while "
+            f"frame 1 holds (d12={d12:.1f}) — possible 1-frame title flash{fps_note}"
+        )
+        return result
+    result["detail"] = f"d01={d01:.1f}" + (f", d12={d12:.1f}" if n >= 3 else "")
+    return result
+
+
+def muted_phone_width_pass(video, out, probe_info):
+    """Standardized muted phone-width strip for mute-legibility review.
+
+    Writes phone_mute.jpg: PHONE_MUTE_TILES frames scaled to phone width, no audio
+    dependence. Returns {"path", "width", "tiles", "level", "detail"}.
+    """
+    out = Path(out)
+    vertical = (probe_info.get("h") or 0) > (probe_info.get("w") or 0)
+    pw = PHONE_WIDTH_VERTICAL if vertical else PHONE_WIDTH_HORIZONTAL
+    n = PHONE_MUTE_TILES
+    dur = max(float(probe_info.get("duration") or 1.0), 0.1)
+    # Spread tiles across the body, skipping the first 0.15 s and last 0.2 s.
+    start = min(0.15, dur * 0.05)
+    usable = max(dur - start - 0.2, dur * 0.5)
+    rate = n / usable
+    dest = out / "phone_mute.jpg"
+    r = sh([
+        "ffmpeg", "-y", "-v", "error", "-i", str(video),
+        "-vf", (
+            f"fps={rate:.5f}:start_time={start:.3f},"
+            f"scale={pw}:-2,tile={n}x1:padding=8:margin=8:color=0x111111"
+        ),
+        "-frames:v", "1", "-an", "-q:v", "3", str(dest),
+    ])
+    ok = r.returncode == 0 and dest.exists() and dest.stat().st_size > 100
+    return {
+        "path": str(dest) if ok else None,
+        "width": pw,
+        "tiles": n,
+        "level": "PASS" if ok else "WARN",
+        "detail": (
+            f"{pw}px × {n} tiles (muted phone-width; read without sound)"
+            if ok else "could not write phone_mute.jpg"
+        ),
+    }
+
+
 def check_sync_drift(v, warn_ms=50):
     """Audio/video sync drift detection using ffprobe to read stream start times and durations.
     Returns {"probes": [(t, drift_ms)], "worst_drift_ms", "flagged", "error": str|None}. Flags WARNING
@@ -376,6 +615,15 @@ def check(video, out, preset=None, expect=None, credits=None, job=None):
             add("WARN", "sync drift", f"worst {sync_result['worst_drift_ms']:+.1f}ms ({details}) - check A/V alignment")
         else:
             add("PASS", "sync drift", f"{sync_result['worst_drift_ms']:+.1f}ms (within ±50ms)")
+
+    # Decoded export: frame count vs PTS, monotonicity, seeking
+    decoded = check_decoded_export(video)
+    add(decoded["level"], "decoded export", decoded["detail"])
+
+    # Frame-0 vs frame-1 title persistence (catch 1-frame title flashes)
+    title_pers = check_title_persistence(video, p.get("fps") or 30)
+    add(title_pers["level"], "title persistence", title_pers["detail"])
+
     if credits:
         cr = json.loads(Path(credits).read_text()) if Path(credits).exists() else []
         add("PASS" if cr else "WARN", "credits", f"{len(cr)} credited assets in {Path(credits).name}")
@@ -401,6 +649,39 @@ def check(video, out, preset=None, expect=None, credits=None, job=None):
     pw = 360 if vertical else 640
     sh(["ffmpeg", "-y", "-v", "error", "-i", str(video), "-vf", f"fps={3 / max(p['duration'], 0.1):.5f}:start_time=0.5,scale={pw}:-2,tile=3x1:padding=10:margin=10:color=white",
         "-frames:v", "1", str(out / "phone.jpg")])
+    # Standardized muted phone-width pass (wider strip; review without sound)
+    phone_mute = muted_phone_width_pass(video, out, p)
+    add(phone_mute["level"], "muted phone-width", phone_mute["detail"])
+
+    # Pace / weak-second review (Cinetic-inspired; optional soft-fail on analyzer errors)
+    pace_report = None
+    try:
+        sys.path.insert(0, str(HERE))
+        import pace_review
+        pace_report = pace_review.analyze(Path(video))
+        (out / "pace.json").write_text(json.dumps(pace_report, indent=2, allow_nan=False) + "\n")
+        strip = pace_review.write_contact_strip(Path(video), pace_report, out / "pace_strip.jpg")
+        dead = pace_report.get("dead_stretches") or []
+        weak = (pace_report.get("inspect") or [])[:1]
+        if dead:
+            detail = ", ".join(f"{d['start']:.1f}-{d['end']:.1f}s" for d in dead[:4])
+            add("WARN", "pace / dead stretches", f"{len(dead)} run(s) >= {pace_report['dead_threshold_s']}s: {detail}")
+        elif weak:
+            w0 = weak[0]
+            strong = pace_report.get("strongest") or {}
+            strong_note = (
+                f" (strongest {strong['start']:.1f}-{strong['end']:.1f}s)"
+                if strong.get("start") is not None else ""
+            )
+            add("INFO", "pace / weak window",
+                f"{w0['start']:.1f}-{w0['end']:.1f}s mean {w0['mean_area']:.1%}{strong_note}"
+                + ("; pace_strip.jpg" if strip else ""))
+        else:
+            add("PASS", "pace / weak-second", "no sustained quiet runs; pace.json")
+        print(pace_review.format_summary(pace_report))
+    except Exception as e:
+        add("WARN", "pace / weak-second", f"could not analyze: {type(e).__name__}: {e}")
+
     if preset:
         sys.path.insert(0, str(HERE))
         import export
@@ -410,8 +691,23 @@ def check(video, out, preset=None, expect=None, credits=None, job=None):
            "approved_by": None, "checked_at": time.strftime("%Y-%m-%d %H:%M %Z")}
     if sync_result:
         res["sync_drift"] = sync_result
+    res["decoded_export"] = decoded
+    res["title_persistence"] = title_pers
+    res["phone_mute"] = phone_mute
+    if pace_report:
+        # Keep review.json lean: drop the dense sample series (still in pace.json).
+        lean = {k: v for k, v in pace_report.items() if k != "samples"}
+        res["pace"] = lean
     (out / "review.json").write_text(json.dumps(res, indent=2))
-    md = [f"# Review: {Path(video).name}", "", f"Preview: `preview.mp4` | Contact sheet: `contact.jpg` | Phone size: `phone.jpg`" + (" | Scenes: `scenes.jpg`" if jb else "") + (" | Safe zones: `safe.jpg`" if preset else ""), "",
+    artifacts = (
+        f"Preview: `preview.mp4` | Contact sheet: `contact.jpg` | Phone size: `phone.jpg` | "
+        f"Muted phone-width: `phone_mute.jpg`"
+        + (" | Scenes: `scenes.jpg`" if jb else "")
+        + (" | Safe zones: `safe.jpg`" if preset else "")
+        + (" | Pace: `pace.json`" + (" / `pace_strip.jpg`" if (out / "pace_strip.jpg").exists() else "")
+           if pace_report else "")
+    )
+    md = [f"# Review: {Path(video).name}", "", artifacts, "",
           "## Automatic checks", "", "| Result | Check | Detail |", "|---|---|---|"]
     md += [f"| {r['level']} | {r['check']} | {r['detail']} |" for r in rows]
     md += ["", "## Human checklist (ask the user to confirm)", "",
@@ -421,6 +717,9 @@ def check(video, out, preset=None, expect=None, credits=None, job=None):
            "- [ ] Text sits inside the platform safe zone (see safe.jpg); nothing under UI",
            "- [ ] Text is on screen long enough to read twice; contrast is clear (WCAG 4.5:1 body, 3:1 large)",
            "- [ ] Cuts land on the beat; no dead air; nothing frozen at the end",
+           "- [ ] **Muted phone-width:** open `phone_mute.jpg` (and `phone.jpg`); can you read the hook, logo, and CTA with the sound off?",
+           "- [ ] **End card:** final hold is legible; partner marks / legal not truncated; no clipped glyphs on the last second",
+           "- [ ] **Pace:** weak windows in `pace.json` / `pace_strip.jpg` are intentional rests, not accidental static",
            "- [ ] Captions match the VO; sidecar SRT/VTT attached for platforms that support it",
            "- [ ] Music and every stock asset have a license on file (credits.json); attribution text is ready",
            "- [ ] CTA is clear and says where to go",
@@ -441,7 +740,7 @@ def check(video, out, preset=None, expect=None, credits=None, job=None):
            "Rules: `references/motion-design.md`. This table does not change the auto result.", "",
            "| Area | Question | Score |", "|---|---|---|",
            "| Hook | Does the first 2 seconds land, rather than a fade-in title card? | |",
-           "| Phone | Can you read the hook and the logo on `phone.jpg`? | |",
+           "| Phone | Can you read the hook and the logo on `phone.jpg` / `phone_mute.jpg`? | |",
            "| Motion | Does motion have weight, with no overshoot on big type and no dead beat? | |",
            "| Variety | Does something new happen every 2-4 seconds? | |",
            "| Brand | Real logo, colors, and UI; none of the banned defaults? | |",
@@ -652,6 +951,10 @@ def main():
     p = sp.add_parser("approve"); p.add_argument("dir"); p.add_argument("--by", required=True)
     p = sp.add_parser("status"); p.add_argument("dir")
     p = sp.add_parser("audit"); p.add_argument("target"); p.add_argument("--json", dest="json_out")
+    p = sp.add_parser("pace", help="Pace / weak-second review (wraps pace_review.py)")
+    p.add_argument("video"); p.add_argument("--out", type=Path); p.add_argument("--strip", type=Path)
+    p.add_argument("--tail", type=float, default=1.2); p.add_argument("--window", type=float, default=1.4)
+    p.add_argument("--dead", type=float, default=2.0)
     a = ap.parse_args()
     if a.cmd == "audit":
         if not Path(a.target).exists():
@@ -659,6 +962,15 @@ def main():
         rep = audit(a.target, a.json_out)
         print_audit(rep)
         sys.exit(1 if rep["level"] == "FAIL" else 0)
+    if a.cmd == "pace":
+        sys.path.insert(0, str(HERE))
+        import pace_review
+        argv = [str(a.video), "--tail", str(a.tail), "--window", str(a.window), "--dead", str(a.dead)]
+        if a.out:
+            argv += ["--out", str(a.out)]
+        if a.strip:
+            argv += ["--strip", str(a.strip)]
+        sys.exit(pace_review.main(argv))
     if a.cmd == "check":
         res = check(a.video, a.out, a.preset, a.expect_seconds, a.credits, a.job)
         sys.exit(0 if res["auto_pass"] else 1)

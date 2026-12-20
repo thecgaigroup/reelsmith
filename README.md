@@ -45,9 +45,9 @@ Click a preview to open the full MP4 (with sound). All of these were rendered by
 - `references/`: brand kit, capabilities and keys, templates, scriptwriting, voiceover, music, stock media,
   captions, platform specs, loudness and accessibility, motion design (showreel kinetic type, taste numbers, and motion grammar), kinetic type recipes,
   transitions, music (beat grid, cue sheet, launch sync taps and bed-relative levels), review and QA, YouTube publishing, HyperFrames (harness: reference, then data, then motion), Remotion, AI generation (quotes only), helpers,
-  client sizzle, brand QA, storyboard (the frame-numbered BRIEF), the optional offline finish pass (`finish-pass.md`), the optional Cue scoring and sound-design lane (`scoring-workflow.md`, v5.9.0), the Whatnot / card-show highlight clipper (`card-show.md`, v5.10.0), and the optional procedural music-skill bed lane (`procedural-music.md`, v5.11.0). House launch recipes live in `references/templates.md`.
+  client sizzle, brand QA, storyboard (the frame-numbered BRIEF), the optional offline finish pass (`finish-pass.md`), the optional Cue scoring and sound-design lane (`scoring-workflow.md`, v5.9.0), the Whatnot / card-show highlight clipper (`card-show.md`, v5.10.0), the optional procedural music-skill bed lane (`procedural-music.md`, v5.11.0), and pace / decoded-export QA (`pace_review.py`, v5.12.0). House launch recipes live in `references/templates.md`.
 - `scripts/`: `capabilities.py`, `doctor.py`, `brand.py`, `reelsmith.py`, `script_lint.py`, `beats.py`, `stock.py`, `captions.py`,
-  `review.py`, `export.py`, `youtube_prep.py`, `clipping.py`, `finish_pass.py`, `sfx_cues.py`, `procedural_music.py`, `presets.json`. Python 3.10+ standard library; Pillow and librosa optional.
+  `review.py`, `pace_review.py`, `export.py`, `youtube_prep.py`, `clipping.py`, `finish_pass.py`, `sfx_cues.py`, `procedural_music.py`, `presets.json`. Python 3.10+ standard library; Pillow and librosa optional.
 - `templates/`: product-launch, event-recap, testimonial, countdown-teaser, stat-callout, slides-presentation
   (kiosk loop), howto-tutorial (HyperFrames), feature-explainer (Remotion). Each has a working `sample.json`.
   `_media/` holds free placeholder images (credited).

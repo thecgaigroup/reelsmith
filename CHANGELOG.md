@@ -5,6 +5,27 @@ All notable changes to Reelsmith will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [5.12.0] - 2026-12-20
+
+### Added
+
+- **Pace / weak-second review** (`scripts/pace_review.py`, also `review.py pace`) — Cinetic v3-inspired motion-energy analyzer for any rendered MP4:
+  - Samples a small preview every ~100 ms (frames ~200 ms apart); ranks the quietest ~1.4 s windows against the busiest
+  - Flags dead/static stretches (≥2 s by default); emits JSON + a concise human summary
+  - Optional weak-vs-strong contact strip (`--strip`)
+  - FFmpeg/ffprobe + standard library; NumPy used when installed (no new required packages; OpenCV never required)
+- **Decoded export QA** in `review.py check` — presentation-timestamp monotonicity, decoded frame count vs packet count, seeking sanity
+- **Title persistence** — frame 0 vs frame 1 comparison catches 1-frame (~1/30 s) title flashes
+- **Muted phone-width pass** — standardized `phone_mute.jpg` strip (390 px vertical / 640 px horizontal × 6 tiles) for mute-legibility review
+- **Docs** — end-card truncation + muted phone-width + pace gates in `references/brand-qa.md`; pre-render timed-script rehearsal in `references/storyboard.md` and `brand-qa.md`; review package notes in `references/review-and-qa.md`
+- **Tests** — `scripts/test_pace_review.py`, `scripts/test_decoded_export_qa.py` (offline synthetic fixtures); wired into `.github/workflows/ci.yml`
+- **Attribution** — Cinetic v3 MIT concepts recorded in `THIRD_PARTY_NOTICES.md` (technique harvest only; Cinetic is not vendored)
+
+### Notes
+
+- Pace findings are editing aids (WARN/INFO), not a quality score. Inspect flagged shots muted beside a strong window.
+- Core dependencies stay FFmpeg + Python stdlib; NumPy remains optional for faster analysis.
+
 ## [5.11.0] - 2026-12-20
 
 ### Added

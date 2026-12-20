@@ -19,15 +19,29 @@ The author of the comp does not grade it (builder ≠ judge). A second pass scor
 2. **Logo variants** — correct mark for light vs dark backgrounds per brief; never the forbidden variant.
 3. **Logo plates** — no ad-hoc solid plates behind logos unless the brief requires them.
 4. **End-card grid** — even optical sizes, equal gaps, single row/grid; all required partners present. That even row is the end-card default. `poster-grid` is an optional type grid (`kinetic-type.md`), and only when the storyboard names it. Marks inside it still pass this item.
-5. **Safe zones** — key type/faces inside platform safe areas (`platform-specs.md`).
-6. **Flash / accessibility** — ≤3 flashes/s; captions on speech.
-7. **AI disclosure** — only when AI faces/voices/gen media are in the cut; not required for licensed real footage alone.
-8. **Contact sheet** — snapshot open, mid (power/talent), takeover, end; Read PNGs before delivery.
-9. **Kinetic type** — showreel rules in `motion-design.md`: one display face, one UI face, one accent; mask/stagger; no overshoot on display type; something new every 2–4s. Fail the ban list: centered gradient title cards, free fades, invented product UI, corner labels, frame borders, glow on UI chrome, generic particle bursts, blurry scaled text.
-10. **Scores before full render** — fresh reviewer, stills first, then `contact.jpg` and `phone.jpg`. Six scores, worst three, each at 8 or higher before a delivery render. A later pass marks each prior finding FIXED, PARTLY, or STILL PRESENT.
-11. **Comparison bar** — the cut is dense real footage plus kinetic type (`client-sizzle.md`). Fail a skills-skipped animatic, a fade-card title, a sparse select when footage exists, or an interview TEMP / Flashtalk drift the user did not ask for.
-12. **Evidence vs illustration** — Never invent anything that looks real. Code-drawn documents (typeset letters, recreated forms) must be labelled on screen as recreations. AI stills are illustration only: never as evidence of real events, never as a stand-in for a real person's face. *Source: Moh4696/cinematic-skill (MIT, exploraX)*
-13. **Motion audit** — runs automatically during render (WARNING-ONLY by default); review any findings before delivery. Manual audit: `review.py audit` on the comp folder. No FAIL; each WARN is fixed or carries `audit-ok` and a reason (`review-and-qa.md`). Then grade the motion findings by severity (below).
+5. **End-card legibility / truncation** — On the last 1–1.5 s hold, Read the final still (and the last tile of `phone_mute.jpg`). Partner marks, legal, URL, and CTA must be fully in frame: no clipped glyphs, no cut-off descenders, no mark crushed against the safe-zone edge. If you cannot read every required mark at phone width muted, rebuild the end card before delivery.
+6. **Safe zones** — key type/faces inside platform safe areas (`platform-specs.md`).
+7. **Flash / accessibility** — ≤3 flashes/s; captions on speech.
+8. **AI disclosure** — only when AI faces/voices/gen media are in the cut; not required for licensed real footage alone.
+9. **Contact sheet** — snapshot open, mid (power/talent), takeover, end; Read PNGs before delivery.
+10. **Muted phone-width pass** — Open `phone_mute.jpg` (and `phone.jpg`) from `review.py check`. Watch the promise, midpoint proof, and end reason **with the sound off** at phone width. If the story needs audio to make sense, rewrite picture or type. This is the standardized mute pass; do not skip it because `phone.jpg` already exists.
+11. **Pace / weak seconds** — Read `pace.json` (and `pace_strip.jpg` when present). Compare the weakest windows to the strongest at playback speed. Keep intentional rests; tighten accidental static (≥2 s dead stretches are flagged). A cue to look is not a quality score.
+12. **Kinetic type** — showreel rules in `motion-design.md`: one display face, one UI face, one accent; mask/stagger; no overshoot on display type; something new every 2–4s. Fail the ban list: centered gradient title cards, free fades, invented product UI, corner labels, frame borders, glow on UI chrome, generic particle bursts, blurry scaled text. Also fail a 1-frame title flash (`review.py` title-persistence WARN).
+13. **Scores before full render** — fresh reviewer, stills first, then `contact.jpg`, `phone.jpg`, and `phone_mute.jpg`. Six scores, worst three, each at 8 or higher before a delivery render. A later pass marks each prior finding FIXED, PARTLY, or STILL PRESENT.
+14. **Comparison bar** — the cut is dense real footage plus kinetic type (`client-sizzle.md`). Fail a skills-skipped animatic, a fade-card title, a sparse select when footage exists, or an interview TEMP / Flashtalk drift the user did not ask for.
+15. **Evidence vs illustration** — Never invent anything that looks real. Code-drawn documents (typeset letters, recreated forms) must be labelled on screen as recreations. AI stills are illustration only: never as evidence of real events, never as a stand-in for a real person's face. *Source: Moh4696/cinematic-skill (MIT, exploraX)*
+16. **Motion audit** — runs automatically during render (WARNING-ONLY by default); review any findings before delivery. Manual audit: `review.py audit` on the comp folder. No FAIL; each WARN is fixed or carries `audit-ok` and a reason (`review-and-qa.md`). Then grade the motion findings by severity (below).
+
+## Timed-script rehearsal (before the long render)
+
+Before you spend a delivery render, rehearse the on-screen words at their planned timestamps — without trusting a full-motion preview alone.
+
+1. From the BRIEF / storyboard, list every editorial phrase with `readable` (first clear frame) and `read_until` (first frame it no longer holds). Use the actual words, not editor labels.
+2. Snapshot those frames (`$HF snapshot --at`, Remotion `still --frame=N`, or OpenMotion's pinned `$HF`). Read the PNGs. Confirm each line is fully legible for its interval — not a 1-frame flash.
+3. Optionally speak or play the words alone against the clock (neutral type is fine). Could a stranger explain the product after one muted pass?
+4. Only then run `review.py check` and the muted phone-width / pace artifacts above.
+
+See also `storyboard.md` (Pre-render timed-script rehearsal).
 
 ## Commands
 ```bash
@@ -39,8 +53,10 @@ npx remotion still <id> out/f.png --frame=N
 $OM/node_modules/.bin/hyperframes snapshot --at 1,12,28,42
 # Reelsmith motion audit (runs automatically during render; manual check:)
 python3 scripts/review.py audit OUT/comp
-# Reelsmith review
+# Reelsmith review (decoded export, title persistence, phone_mute.jpg, pace.json)
 python3 scripts/review.py check VIDEO --out OUT/_review --preset youtube --job OUT/job.json
+# Standalone pace / weak-second pass
+python3 scripts/pace_review.py VIDEO --out OUT/_review/pace.json --strip OUT/_review/pace_strip.jpg
 ```
 
 ## Typo denylist (extend per job)
