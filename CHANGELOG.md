@@ -5,6 +5,30 @@ All notable changes to Reelsmith will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [5.10.0] - 2026-12-20
+
+### Added
+
+- **Whatnot / Card-Show Highlight Clipper** (`--mode card-show`) — Extends the stream-highlights clipping lane for weekly collectible card-show recordings (local file or folder of clips):
+  - **Speech-lexicon scoring** — Configurable card-show phrases in `scripts/presets.json` (`card_show.lexicon`) plus `--lexicon-extra`; implements the former speech-lexicon TODO in `highlights.py`
+  - **Baseline-relative host voice energy** — Spikes scored against a rolling baseline (steady music / shuffling does not false-trigger)
+  - **`--all-moments`** — Every qualifying moment ranked and deduped in `moments.json`; `--top-n` still caps the sizzle / export when not using all moments
+  - **`--chunk-duration`** — Wired through detection hop / chunk tagging for stream and card-show modes
+  - **Clip boundary snap** — ~4–8 s pre-roll before the peak; ~12–35 s post-roll / energy drop-off
+  - **`--framing auto|face|card|blur-fit`** — Card/overhead shots use blurred-background 9:16 fit (export pad-blur style) instead of face crop
+  - **`--clean-voice`** — DeepFilterNet when installed; FFmpeg `afftdn`/`highpass` fallback otherwise (`scripts/clean_voice.py`)
+  - **Sizzle stitch** (`scripts/sizzle_stitch.py`) — Top-N build-up order (best pull last), beat-aware cuts via `beats.py`, music ducked under live speech, two-pass loudnorm (−14 LUFS / −1.5 dBTP)
+  - **Sizzle-only `--vo none|kokoro`** — Short intro hook only; never clones the host voice
+  - **Contact sheet** for quick human review before posting
+  - **Docs** — `references/card-show.md` weekly workflow (save → run → review → post manually; no auto-posting)
+  - **Tests** — `scripts/test_card_show.py` offline unit tests with synthetic fixtures (zero network)
+
+### Notes
+
+- Individual pull clips keep the live host voice as the hero; voiceover is never applied to replace reactions on those clips.
+- Core dependencies stay lightweight and MIT-clean; DeepFilterNet and faster-whisper remain optional.
+- No auto-posting to Whatnot or social platforms.
+
 ## [5.9.0] - 2026-12-04
 
 ### Added

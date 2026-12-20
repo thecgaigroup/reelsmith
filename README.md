@@ -20,6 +20,7 @@ Every example was rendered end to end on Linux before packaging.
 | **Feature explainers with narration** — Product walkthroughs with voiceover and auto-generated captions | <img src="examples/previews/feature-explainer-1x1.gif" width="120" alt="Feature explainers with narration"> |
 | **Educational explainers with charts and timelines** — Signal Shorts format explainers with visual data, maps, and timelines | See references/explainer-format-signal-shorts.md |
 | **Vertical clips from long-form video** — Extract face-tracked highlight moments from talking-head content for Reels, Shorts, TikTok | See references/clipping.md |
+| **Whatnot / card-show highlight clipper** — Weekly card-show recording → 9:16 pull clips + optional stitched sizzle (no chat required) | See references/card-show.md |
 | **Client sizzle reels and awards cuts** — Production-quality cuts from real footage with beat-synced kinetic type | See references/client-sizzle.md |
 | **CapCut-style beat-cut recaps (option)** — Fast 9:16 cuts from phone clips and photos on one steady track, no text or VO | See references/capcut-style.md |
 
@@ -42,7 +43,7 @@ Click a preview to open the full MP4 (with sound). All of these were rendered by
 - `references/`: brand kit, capabilities and keys, templates, scriptwriting, voiceover, music, stock media,
   captions, platform specs, loudness and accessibility, motion design (showreel kinetic type, taste numbers, and motion grammar), kinetic type recipes,
   transitions, music (beat grid, cue sheet, launch sync taps and bed-relative levels), review and QA, YouTube publishing, HyperFrames (harness: reference, then data, then motion), Remotion, AI generation (quotes only), helpers,
-  client sizzle, brand QA, storyboard (the frame-numbered BRIEF), the optional offline finish pass (`finish-pass.md`), and the optional Cue scoring and sound-design lane (`scoring-workflow.md`, v5.9.0). House launch recipes live in `references/templates.md`.
+  client sizzle, brand QA, storyboard (the frame-numbered BRIEF), the optional offline finish pass (`finish-pass.md`), the optional Cue scoring and sound-design lane (`scoring-workflow.md`, v5.9.0), and the Whatnot / card-show highlight clipper (`card-show.md`, v5.10.0). House launch recipes live in `references/templates.md`.
 - `scripts/`: `capabilities.py`, `doctor.py`, `brand.py`, `reelsmith.py`, `script_lint.py`, `beats.py`, `stock.py`, `captions.py`,
   `review.py`, `export.py`, `youtube_prep.py`, `clipping.py`, `finish_pass.py`, `sfx_cues.py`, `presets.json`. Python 3.10+ standard library; Pillow and librosa optional.
 - `templates/`: product-launch, event-recap, testimonial, countdown-teaser, stat-callout, slides-presentation
@@ -159,6 +160,23 @@ Models (with SHA-256 verification):
 - **YOLOX-S** (person tracking, Apache-2.0): 35 MB
 
 Without models, stream-highlights mode falls back to OpenCV Haar cascade (no downloads).
+
+### Whatnot / card-show mode (v5.10.0)
+
+Weekly card-show recordings → individual 9:16 pull clips + optional stitched sizzle. No chat history required. Free and local by default. See `references/card-show.md`.
+
+```bash
+python3 scripts/clipping.py process show.mp4 \
+  --out output/week_01 \
+  --mode card-show \
+  --all-moments \
+  --sizzle \
+  --framing card \
+  --clean-voice \
+  --top-n 5
+```
+
+Outputs: `clips/`, `moments.json`, `contact.jpg`, and `sizzle/weekly_sizzle_9x16.mp4`. Review the contact sheet and moments manifest, then post manually (no auto-posting).
 
 ### Usage
 

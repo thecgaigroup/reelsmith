@@ -38,6 +38,7 @@ kinetic type, correct logos — not grey placeholders or a talk-head TEMP divert
 - **Feature explainers with narration**: Product walkthroughs with voiceover and auto-generated captions (see `examples/previews/feature-explainer-1x1.gif`)
 - **Educational explainers with charts and timelines**: Signal Shorts format explainers with visual data, maps, and timelines (no single example; see references/explainer-format-signal-shorts.md)
 - **Vertical clips from long-form video**: Extract face-tracked highlight moments from talking-head content for Reels, Shorts, TikTok (no single example; see references/clipping.md)
+- **Whatnot / card-show highlight clipper**: Weekly card-show recording → 9:16 pull clips + optional stitched sizzle (no chat required; see references/card-show.md)
 - **Client sizzle reels and awards cuts**: Production-quality cuts from real footage with beat-synced kinetic type (no single example; see references/client-sizzle.md)
 - **CapCut-style beat-cut recaps (option)**: Fast 9:16 cuts from phone clips and photos on one steady track, no text or VO (no single example; see references/capcut-style.md)
 
@@ -81,6 +82,7 @@ Tell me what you need — aspect ratio, length, platform, and brand — and I'll
 | Title card, endslate or bumper someone will retime in a GUI; must pass Studio lint + export verify | OpenMotion (HyperFrames format, `openmotion-example/`) | openmotion.md, then the same motion, music and QA files as HyperFrames |
 | **Extract highlight clips from long-form video (talking-head, local files only)** | **clipping lane**, `clipping.py` | **clipping.md** — long-form to 9:16, face-tracked crop, highlight detection (CPU-only, $0, no LLM), shifted captions |
 | **Stream highlights from live streams and VODs** | **stream-highlights mode**, `clipping.py --mode stream-highlights` | **clipping.md** — chat-burst scoring, URL input (yt-dlp), facecam-aware crop, profanity masking, optional models (YuNet, YOLOX) |
+| **Whatnot / card-show weekly pulls + sizzle** | **card-show mode**, `clipping.py --mode card-show` | **card-show.md** — lexicon + baseline-relative energy (no chat required), framing for overhead shots, moments.json, optional sizzle stitch |
 | Diagrams / math, Lottie, cut user footage, transcribe | Manim, Lottie, auto-editor, parakeet | helpers.md |
 | Script or VO lines | 2–3 options + `script_lint.py` | scriptwriting.md, voiceover.md |
 | Captions (SRT/VTT/ASS, burn-in) | `captions.py` | captions.md |

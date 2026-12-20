@@ -1173,6 +1173,21 @@ SOFTWARE.
 - **Source**: https://github.com/microsoft/onnxruntime
 - **Purpose**: ONNX model inference for face and person detection
 
+## Optional Dependencies for card-show Mode (v5.10.0)
+
+### DeepFilterNet (optional voice clean)
+
+- **Package**: deepfilternet / `df`
+- **License**: MIT License
+- **Source**: https://github.com/Rikorose/DeepFilterNet
+- **Purpose**: Optional host-voice denoise for `--clean-voice`. Not required; Reelsmith falls back to FFmpeg `highpass` + `afftdn` when DeepFilterNet is not installed. Not vendored in this repository.
+
+### FFmpeg afftdn / highpass
+
+- **Component**: FFmpeg audio filters (`afftdn`, `highpass`)
+- **License**: LGPL/GPL depending on FFmpeg build; invoked as an external binary, not vendored
+- **Purpose**: Default `--clean-voice` fallback when DeepFilterNet is absent
+
 ## OpenCV Zoo Pre-trained Models
 
 The stream-highlights mode can optionally use pre-trained ONNX models from OpenCV Zoo. These models are downloaded separately via `python3 scripts/fetch_models.py` with SHA-256 verification and are not included in this repository.

@@ -219,6 +219,19 @@ This harvest is **techniques only**, not wholesale adoption. Reelsmith's clippin
 - Review `tracking.json` to verify primary track was selected correctly
 - Check `review/review.json` for quality warnings before delivery
 
+## Card-Show Mode (v5.10.0)
+
+For weekly Whatnot / collectible card-show recordings (lexicon + baseline-relative energy, overhead framing, moments.json, optional sizzle), see **`references/card-show.md`**.
+
+```bash
+python3 scripts/clipping.py process show.mp4 \
+  --out output/week_01 \
+  --mode card-show \
+  --all-moments \
+  --sizzle \
+  --framing card
+```
+
 ## Stream-Highlights Mode (v5.5.0)
 
 v5.5.0 adds stream-highlights mode for live streams and gaming VODs with chat-burst analysis.
