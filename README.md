@@ -23,6 +23,8 @@ Every example was rendered end to end on Linux before packaging.
 | **Whatnot / card-show highlight clipper** — Weekly card-show recording → 9:16 pull clips + optional stitched sizzle (no chat required) | See references/card-show.md |
 | **Client sizzle reels and awards cuts** — Production-quality cuts from real footage with beat-synced kinetic type | See references/client-sizzle.md |
 | **CapCut-style beat-cut recaps (option)** — Fast 9:16 cuts from phone clips and photos on one steady track, no text or VO | See references/capcut-style.md |
+| **Scoring & sound design (Cue)** — Compose original music synchronized to picture with dialogue ducking and mix QC | See references/scoring-workflow.md |
+| **Procedural music bed (music-skill)** — Optional zero-cost royalty-safe bed: editable MIDI composed to CC0/free instruments and stems (no paid AI audio) | See references/procedural-music.md |
 
 Everything works free and offline. Optional API keys add features: a **Pexels** key unlocks high-quality stock photos and videos. Run `python3 scripts/capabilities.py` to see what's available.
 
@@ -43,9 +45,9 @@ Click a preview to open the full MP4 (with sound). All of these were rendered by
 - `references/`: brand kit, capabilities and keys, templates, scriptwriting, voiceover, music, stock media,
   captions, platform specs, loudness and accessibility, motion design (showreel kinetic type, taste numbers, and motion grammar), kinetic type recipes,
   transitions, music (beat grid, cue sheet, launch sync taps and bed-relative levels), review and QA, YouTube publishing, HyperFrames (harness: reference, then data, then motion), Remotion, AI generation (quotes only), helpers,
-  client sizzle, brand QA, storyboard (the frame-numbered BRIEF), the optional offline finish pass (`finish-pass.md`), the optional Cue scoring and sound-design lane (`scoring-workflow.md`, v5.9.0), and the Whatnot / card-show highlight clipper (`card-show.md`, v5.10.0). House launch recipes live in `references/templates.md`.
+  client sizzle, brand QA, storyboard (the frame-numbered BRIEF), the optional offline finish pass (`finish-pass.md`), the optional Cue scoring and sound-design lane (`scoring-workflow.md`, v5.9.0), the Whatnot / card-show highlight clipper (`card-show.md`, v5.10.0), and the optional procedural music-skill bed lane (`procedural-music.md`, v5.11.0). House launch recipes live in `references/templates.md`.
 - `scripts/`: `capabilities.py`, `doctor.py`, `brand.py`, `reelsmith.py`, `script_lint.py`, `beats.py`, `stock.py`, `captions.py`,
-  `review.py`, `export.py`, `youtube_prep.py`, `clipping.py`, `finish_pass.py`, `sfx_cues.py`, `presets.json`. Python 3.10+ standard library; Pillow and librosa optional.
+  `review.py`, `export.py`, `youtube_prep.py`, `clipping.py`, `finish_pass.py`, `sfx_cues.py`, `procedural_music.py`, `presets.json`. Python 3.10+ standard library; Pillow and librosa optional.
 - `templates/`: product-launch, event-recap, testimonial, countdown-teaser, stat-callout, slides-presentation
   (kiosk loop), howto-tutorial (HyperFrames), feature-explainer (Remotion). Each has a working `sample.json`.
   `_media/` holds free placeholder images (credited).

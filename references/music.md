@@ -4,7 +4,8 @@
 1. The user's own or licensed track. Ask for the license if it's unclear.
 2. A verified royalty-free track from the sources below. Log it in `credits.json`.
 3. `beats.py synth` bed (generated with ffmpeg, no rights issues) as the fallback.
-4. Fal music generation: quote only (`get_pricing` -> `estimate_cost`), and only after explicit approval.
+4. **Optional procedural bed (music-skill)** — only when named: compose editable MIDI to CC0/free instruments and stems (`procedural-music.md`). Zero paid AI audio. Never the default.
+5. Fal music generation: quote only (`get_pricing` -> `estimate_cost`), and only after explicit approval.
 
 Test track (in the package): `assets/music/militaire-electronic-32s.mp3`, "Militaire Electronic" by
 Kevin MacLeod, CC BY 3.0 (Wikimedia Commons via Openverse). Its beat grid and `CREDITS.txt` sit next to it.
@@ -128,6 +129,7 @@ Check: every transient's sync point sits on `b(n) + offset_ms` (Sync taps). A hi
 ## Scout notes
 
 - **[scoring-workflow.md](scoring-workflow.md)** — When the brief asks for original composed music synchronized to picture, use this workflow: analyze, plan, compose, mix, review. Adapted from [ReelCue](https://github.com/bmz404/ReelCue) (MIT).
+- **[procedural-music.md](procedural-music.md)** — Optional [music-skill](https://github.com/owoevan-dev/music-skill) (MIT) procedural bed lane: editable MIDI → CC0/free instruments → WAV/MP3/MIDI/stems. Helper: `scripts/procedural_music.py`. Opt-in only; never vendors sound banks.
 - [whaleyxbt/claude-motion](https://github.com/whaleyxbt/claude-motion) — cue sheet on the picture's timeline, gain hierarchy, −14 LUFS, stdlib generators. Not installed.
 - [Sunwood-ai-labs/hyperframes-motion-reel-skill](https://github.com/Sunwood-ai-labs/hyperframes-motion-reel-skill) — `b(n)` beat grid, code-generated kick and impact on that same grid. Not installed. HyperFrames skills stay the HeyGen ones, and they stay on.
 - [Leonxlnx/earshot](https://github.com/Leonxlnx/earshot) (MIT) — launch-preset ideas only: `offset_ms` taps, `bed_db`, a role kit, and critique / sheet / timeline as measurements. [LexnLin, earshot v0.4](https://x.com/LexnLin/status/2113393065427620076). The sound bank, the skills, and the MCP are not installed. CPU listening stays local if anyone runs it later; this repo does not (`ROADMAP.md`).

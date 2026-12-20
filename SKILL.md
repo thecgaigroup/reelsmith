@@ -5,7 +5,7 @@ description: >-
   read references/client-sizzle.md first (dense footage + kinetic type, six-part
   skeleton, HyperFrames skills ON — never HYPERFRAMES_SKIP_SKILLS), then
   storyboard.md (frame-numbered BRIEF), kinetic-type.md, transitions.md,
-  motion-design.md (taste numbers, motion grammar), music.md (cue sheet, launch sync taps, bed-relative levels),
+  motion-design.md (taste numbers, motion grammar),   music.md (cue sheet, launch sync taps, bed-relative levels; optional procedural-music.md for music-skill beds),
   hyperframes.md (harness: reference, then data, then motion), and brand-qa.md (stills, fresh reviewer, item-by-item, scores to 8+).
   Use remotion.md only when type locks to speech or a locked master needs a
   campaign matrix. openmotion.md (third engine) only for a HyperFrames-format piece that needs a Studio
@@ -41,6 +41,8 @@ kinetic type, correct logos — not grey placeholders or a talk-head TEMP divert
 - **Whatnot / card-show highlight clipper**: Weekly card-show recording → 9:16 pull clips + optional stitched sizzle (no chat required; see references/card-show.md)
 - **Client sizzle reels and awards cuts**: Production-quality cuts from real footage with beat-synced kinetic type (no single example; see references/client-sizzle.md)
 - **CapCut-style beat-cut recaps (option)**: Fast 9:16 cuts from phone clips and photos on one steady track, no text or VO (no single example; see references/capcut-style.md)
+- **Scoring & sound design (Cue)**: Compose original music synchronized to picture with dialogue ducking and mix QC (no single example; see references/scoring-workflow.md)
+- **Procedural music bed (music-skill)**: Optional zero-cost royalty-safe bed: editable MIDI composed to CC0/free instruments and stems (no paid AI audio) (no single example; see references/procedural-music.md)
 
 Everything works free and offline. Optional API keys add features: a **Pexels** key unlocks high-quality stock photos and videos. Run `python3 scripts/capabilities.py` to see what's available.
 
@@ -70,6 +72,7 @@ Tell me what you need — aspect ratio, length, platform, and brand — and I'll
 | CapCut-style fast-cut recap from clips + photos (an option, only when named) | ffmpeg, 9:16, ~54 s | capcut-style.md, music.md, brand-qa.md |
 | Educational explainer with charts/maps/timelines (Signal Shorts format) | explainer format, ~55 s, 9:16 | explainer-format-signal-shorts.md (sits alongside product-launch as an option, not a replacement) |
 | **Scoring and sound design (Cue)** (optional lane, only when named) | Compose original music synchronized to picture | **scoring-workflow.md** (analyze, cue sheet, compose, mix, review), music.md, loudness-accessibility.md. Never the default |
+| **Procedural music bed (music-skill)** (optional lane, only when named) | Compose editable MIDI → CC0/free instruments & stems (zero paid AI audio) | **procedural-music.md**, music.md, loudness-accessibility.md. Helper: `procedural_music.py`. Never the default |
 | Launch reel, feature drop, promo | template `product-launch` (music-led) | templates.md (house launch recipes, story shapes), music.md, motion-design.md |
 | Event highlights from photos | `event-recap` | templates.md, stock-media.md |
 | Customer quotes / reviews | `testimonial` | templates.md |
@@ -142,6 +145,7 @@ sample, render, loop, seam | `script_lint.py` | `beats.py` grid, snap, fit, synt
 credit (API keys only, `--dry-run`) | `captions.py` build/burn | `review.py` check (incl. cut list, clicks at cuts), audit (static motion audit; runs automatically during render in WARNING-ONLY mode), approve, status |
 `export.py` run, overlay, list, loudnorm | `youtube_prep.py` | `presets.json`.
 `capcut_beatfit.py` constant-BPM fit with kick phase (capcut-style recipe).
+`procedural_music.py` optional music-skill bed brief + duck plan (detect install; never auto-installs).
 `openmotion_preflight.py` (OpenMotion project structure, no Node).
 HyperFrames setup and pin: references/hyperframes.md. OpenMotion pin and render loop: references/openmotion.md. Kokoro needs `HYPERFRAMES_PYTHON=<venv>/bin/python`.
 

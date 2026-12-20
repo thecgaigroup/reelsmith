@@ -122,6 +122,13 @@ CAPABILITIES = [
         "reference": "references/scoring-workflow.md",
     },
     {
+        "name": "Procedural music bed (music-skill)",
+        "description": "Optional zero-cost royalty-safe bed: editable MIDI composed to CC0/free instruments and stems (no paid AI audio)",
+        "template": None,  # Optional lane, never the default
+        "example": None,  # No single example file
+        "reference": "references/procedural-music.md",
+    },
+    {
         "name": "Update Reelsmith",
         "description": "Check for and install newer versions of Reelsmith",
         "template": None,  # Not a template, system command

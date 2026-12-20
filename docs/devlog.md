@@ -1,5 +1,15 @@
 # Development Log
 
+## 2026-12-20 — Procedural music-skill bed lane (v5.11.0)
+
+**What changed**: Optional music-skill procedural bed lane: `references/procedural-music.md`, `scripts/procedural_music.py` (detect / brief / duck-plan, never auto-install), offline tests, SKILL + capabilities_menu + music.md routing, MIT notice, VERSION 5.11.0. Grounded in owoevan-dev/music-skill v0.16.1 (`studio.py` commands only).
+
+**State**: Implementation complete on feature branch; PR for Marc merge approval (do not merge).
+
+**Where we left off**: Await CI green + review. Herdr STATUS comment may need manual post (API comment permission denied for this agent).
+
+**Open**: Whether `doctor.py` should surface music-skill as an optional INFO row later; keep banks out of the repo.
+
 ## 2026-12-20 — Card-show highlight clipper (v5.10.0)
 
 **What changed**: Added `--mode card-show` for Whatnot / weekly card-show recordings. Speech-lexicon scoring + baseline-relative energy in `highlights.py`, `card_show` preset in `presets.json`, framing (`auto|face|card|blur-fit`), `--clean-voice`, `sizzle_stitch.py`, `moments.json` / `--all-moments`, wired `--chunk-duration`, docs (`references/card-show.md`), tests (`test_card_show.py`), VERSION 5.10.0.
