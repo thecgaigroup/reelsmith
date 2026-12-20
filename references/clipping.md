@@ -219,9 +219,18 @@ This harvest is **techniques only**, not wholesale adoption. Reelsmith's clippin
 - Review `tracking.json` to verify primary track was selected correctly
 - Check `review/review.json` for quality warnings before delivery
 
-## Card-Show Mode (v5.10.0)
+## Card-Show Mode (v5.10.0 → v5.15.0)
 
 For weekly Whatnot / collectible card-show recordings (lexicon + baseline-relative energy, overhead framing, moments.json, optional sizzle), see **`references/card-show.md`**.
+
+**v5.15.0 helpers**
+
+| Script | Role |
+|--------|------|
+| `scripts/card_visuals.py` | Card/slab close-up + reveal timestamps; PSA/BGS/SGC/CGC + dollar callouts; negotiation arcs; noisy-floor audio plan |
+| `scripts/clip_qa.py` | Per-clip editorial QA (`clip_qa.json`) — 10 rules; also runs inside `review.py check` / `review.py clip-qa` |
+
+Existing card-show CLI defaults (`--framing card`, no `--clean-voice`, lexicon thresholds) stay unchanged; new sidecars are additive (`--no-card-visuals` / `--no-clip-qa` to disable).
 
 ```bash
 python3 scripts/clipping.py process show.mp4 \
@@ -255,7 +264,7 @@ New helpers: `scripts/signals.py`, `scripts/markers.py`, `scripts/layouts.py`, o
 |----------|----------|-----------------|
 | `default` | Talking-head long-form | Transcript pacing + energy |
 | `stream-highlights` | Live / VOD with chat | Chat bursts → RMS → lexicon |
-| `card-show` | Whatnot / card pulls | Lexicon + baseline energy |
+| `card-show` | Whatnot / card pulls | Lexicon + baseline energy (+ `card_visuals.py` reveals/callouts/arcs; `clip_qa.py` gate) |
 | `gaming` | Gaming VODs | Signals + markers + weighted chat |
 | `podcast` | Interviews / podcasts | Semantic arcs + hooks (+ optional ASD) |
 | `social-campaign` | Brand campaigns | Brief gates + 3-hook A/B + multi-aspect |

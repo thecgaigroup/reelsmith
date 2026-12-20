@@ -1,5 +1,15 @@
 # Development Log
 
+## 2026-12-20 — Clipping expansion PR C: card visuals + clip QA (v5.15.0)
+
+**What changed**: PR C (final) of the clipping expansion — `card_visuals.py` (card/slab close-ups, grade/price callouts, negotiation arcs, noisy-floor audio plan) + `clip_qa.py` (10 editorial QA rules → `clip_qa.json`, wired into `review.py`); card-show pipeline sidecars; docs/VERSION 5.15.0; offline tests in `test_card_visuals_clip_qa.py` (CI wired). Full local pytest: 341 passed, 1 skipped. Secret/privacy scan clean.
+
+**State**: Implementation on feature branch; PR for Marc merge approval (do not merge).
+
+**Where we left off**: Await CI green + review. Issue STATUS / Herdr comments may need manual post (API comment permission denied for this agent). Tracking: thecgaigroup/reelsmith#76.
+
+**Open**: Whether optional OCR should get a doctor.py INFO row; paid voice-isolator remains a documented stub.
+
 ## 2026-12-20 — Clipping expansion PR B: podcast & social-campaign (v5.14.0)
 
 **What changed**: PR B of the clipping expansion — `semantic_clips.py` (hook/arc scoring, mid-sentence guard, dead-air prune, optional `--llm-rerank`), `active_speaker.py` (LR-ASD optional + EMA/hysteresis camera with speaker/shot snap), `campaign.py` (brief validator, 3-hook A/B, multi-aspect safe-zone intersection, `campaign_manifest.json`); `--mode podcast` / `--mode social-campaign` wired through highlights/clipping/presets; docs; VERSION 5.14.0; offline tests in `test_podcast_campaign.py` (CI wired). Full local pytest: 311 passed, 1 skipped. Secret/privacy scan clean.

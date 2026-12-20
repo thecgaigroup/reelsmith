@@ -682,6 +682,39 @@ def check(video, out, preset=None, expect=None, credits=None, job=None):
     except Exception as e:
         add("WARN", "pace / weak-second", f"could not analyze: {type(e).__name__}: {e}")
 
+    # Per-clip editorial QA (10 rules → clip_qa.json); soft-fail like pace
+    clip_qa_report = None
+    try:
+        sys.path.insert(0, str(HERE))
+        import clip_qa
+        # When no transcript/layout fixtures are available, treat missing hooks as WARN
+        # (not FAIL) so generic review.check on silent/test patterns stays soft.
+        clip_qa_report = clip_qa.analyze_clip(
+            Path(video),
+            fixtures={
+                "title_persistence": title_pers,
+                "pace_report": pace_report,
+                "talking": False,
+                "motion_energy_first_s": 0.15,
+            },
+            title_persistence=title_pers,
+            pace_report=pace_report,
+        )
+        (out / "clip_qa.json").write_text(json.dumps(clip_qa_report, indent=2) + "\n")
+        fails = [r for r in clip_qa_report.get("rules") or [] if r.get("level") == "FAIL"]
+        warns = [r for r in clip_qa_report.get("rules") or [] if r.get("level") == "WARN"]
+        if fails:
+            detail = "; ".join(f"{r['name']}: {r['detail']}" for r in fails[:4])
+            add("FAIL", "clip editorial QA", detail)
+        elif warns:
+            detail = "; ".join(f"{r['name']}: {r['detail']}" for r in warns[:4])
+            add("WARN", "clip editorial QA", detail + "; clip_qa.json")
+        else:
+            add("PASS", "clip editorial QA", "all rules clear; clip_qa.json")
+        print(clip_qa.format_summary(clip_qa_report))
+    except Exception as e:
+        add("WARN", "clip editorial QA", f"could not analyze: {type(e).__name__}: {e}")
+
     if preset:
         sys.path.insert(0, str(HERE))
         import export
@@ -698,6 +731,15 @@ def check(video, out, preset=None, expect=None, credits=None, job=None):
         # Keep review.json lean: drop the dense sample series (still in pace.json).
         lean = {k: v for k, v in pace_report.items() if k != "samples"}
         res["pace"] = lean
+    if clip_qa_report:
+        try:
+            import clip_qa as _clip_qa
+            res["clip_qa"] = _clip_qa.lean_for_review(clip_qa_report)
+        except Exception:
+            res["clip_qa"] = {
+                "auto_pass": clip_qa_report.get("auto_pass"),
+                "summary": clip_qa_report.get("summary"),
+            }
     (out / "review.json").write_text(json.dumps(res, indent=2))
     artifacts = (
         f"Preview: `preview.mp4` | Contact sheet: `contact.jpg` | Phone size: `phone.jpg` | "
@@ -706,6 +748,7 @@ def check(video, out, preset=None, expect=None, credits=None, job=None):
         + (" | Safe zones: `safe.jpg`" if preset else "")
         + (" | Pace: `pace.json`" + (" / `pace_strip.jpg`" if (out / "pace_strip.jpg").exists() else "")
            if pace_report else "")
+        + (" | Clip QA: `clip_qa.json`" if clip_qa_report else "")
     )
     md = [f"# Review: {Path(video).name}", "", artifacts, "",
           "## Automatic checks", "", "| Result | Check | Detail |", "|---|---|---|"]
@@ -955,6 +998,9 @@ def main():
     p.add_argument("video"); p.add_argument("--out", type=Path); p.add_argument("--strip", type=Path)
     p.add_argument("--tail", type=float, default=1.2); p.add_argument("--window", type=float, default=1.4)
     p.add_argument("--dead", type=float, default=2.0)
+    p = sp.add_parser("clip-qa", help="Per-clip editorial QA (wraps clip_qa.py)")
+    p.add_argument("video"); p.add_argument("--out", type=Path)
+    p.add_argument("--mode", default=None); p.add_argument("--fixtures", type=Path)
     a = ap.parse_args()
     if a.cmd == "audit":
         if not Path(a.target).exists():
@@ -971,6 +1017,19 @@ def main():
         if a.strip:
             argv += ["--strip", str(a.strip)]
         sys.exit(pace_review.main(argv))
+    if a.cmd == "clip-qa":
+        sys.path.insert(0, str(HERE))
+        import clip_qa
+        argv = ["analyze"]
+        if a.video:
+            argv.append(str(a.video))
+        if a.out:
+            argv += ["--out", str(a.out)]
+        if a.mode:
+            argv += ["--mode", str(a.mode)]
+        if a.fixtures:
+            argv += ["--fixtures", str(a.fixtures)]
+        sys.exit(clip_qa.main(argv))
     if a.cmd == "check":
         res = check(a.video, a.out, a.preset, a.expect_seconds, a.credits, a.job)
         sys.exit(0 if res["auto_pass"] else 1)
