@@ -299,6 +299,31 @@ def punch_in_zoom(peak_t: float, clip_start: float, duration: float,
     )
 
 
+def active_speaker_crop_rect(
+    frame_w: int,
+    frame_h: int,
+    center=(0.5, 0.5),
+    crop_w_frac: float = 0.45,
+    crop_h_frac: float = 0.8,
+):
+    """Pixel crop around a normalized active-speaker center (from active_speaker.py)."""
+    cx = float(center[0]) if center is not None else 0.5
+    cy = float(center[1]) if center is not None else 0.5
+    w = max(2, int(frame_w * crop_w_frac))
+    h = max(2, int(frame_h * crop_h_frac))
+    # Match output aspect when possible
+    target = OUT_W / OUT_H
+    if w / max(1, h) > target:
+        w = int(h * target)
+    else:
+        h = int(w / target)
+    x = int(cx * frame_w - w / 2)
+    y = int(cy * frame_h - h / 2)
+    x = max(0, min(frame_w - w, x))
+    y = max(0, min(frame_h - h, y))
+    return (x, y, w, h)
+
+
 def compute_layout_geometry(
     layout: str,
     frame_w: int,
@@ -307,8 +332,13 @@ def compute_layout_geometry(
     out_w: int = OUT_W,
     out_h: int = OUT_H,
     safe=None,
+    active_center=None,
 ) -> dict:
-    """Compute regions and an FFmpeg filter graph sketch for a named layout."""
+    """Compute regions and an FFmpeg filter graph sketch for a named layout.
+
+    ``active_center`` (normalized cx, cy) steers the ``face`` crop via
+    active-speaker virtual camera when provided.
+    """
     layout = (layout or "gameplay-only").lower()
     if layout not in LAYOUTS:
         raise ValueError(f"Unknown layout {layout!r}; choose from {LAYOUTS}")
@@ -318,6 +348,8 @@ def compute_layout_geometry(
         fc = parse_facecam_rect(facecam_rect, frame_w, frame_h)
 
     gameplay_crop = hud_safe_gameplay_crop(frame_w, frame_h, fc)
+    if layout == "face" and active_center is not None:
+        gameplay_crop = active_speaker_crop_rect(frame_w, frame_h, active_center)
     regions = {}
     warnings = []
 
@@ -383,6 +415,12 @@ def compute_layout_geometry(
         half = out_h // 2
         regions["speaker_a"] = {"dst": [0, 0, out_w, half]}
         regions["speaker_b"] = {"dst": [0, half, out_w, out_h - half]}
+        # Caption seam sits on the horizontal join between speakers.
+        regions["caption_seam"] = {
+            "dst": [int(out_w * 0.06), half - int(out_h * 0.04),
+                    int(out_w * 0.88), int(out_h * 0.08)],
+            "anchor": "seam",
+        }
         vf = (
             f"[0:v]split[a][b];"
             f"[a]crop=iw/2:ih:0:0,scale={out_w}:{half}[top];"

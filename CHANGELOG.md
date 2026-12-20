@@ -5,6 +5,24 @@ All notable changes to Reelsmith will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [5.14.0] - 2026-12-20
+
+### Added
+
+- **Podcast & social-campaign clipping (`--mode podcast`, `--mode social-campaign`)** — PR B of the clipping expansion:
+  - `scripts/semantic_clips.py` — sentence/topic segmentation (setup → tension → payoff), first 1.5–3 s hook scoring (question / bold claim / number / contrast / mid-sentence drop-in / reaction-first), arc-completeness + mid-sentence / dangling-connector rejection with snap-to-sentence-boundary, prosody peaks, dead-air & filler pruning (FFmpeg `silencedetect` default; optional Silero VAD), optional `--llm-rerank none|ollama` (default **none**, $0 heuristic)
+  - `scripts/active_speaker.py` — LR-ASD wrapper (`--asd off|lr-asd`, graceful fallback) + lightweight mouth-motion / turn-cue default; virtual camera EMA + hysteresis with **instant snap** on shot/speaker change; layout hints for `stacked-2speaker` (captions on seam), active-speaker `face` crop, `split-2up`
+  - `scripts/campaign.py` — campaign brief validator (`approved_moments`, banned/do-not-use, required handles, disclosure, caption style, music rule, brand placement), 3-hook A/B matrix (`hook_original`, `hook_text_overlay`, `hook_cold_open`), multi-aspect geometry (`9:16,4:5,1:1,16:9`) with vertical safe-zone intersection, disclosure-from-frame-0 + brand-lock checks, `campaign_manifest.json`
+  - Presets: `podcast` and `social_campaign` in `presets.json`; CLI flags `--brief`, `--hooks`, `--aspects`, `--llm-rerank`, `--asd`
+- **Docs** — `references/clipping-social-campaigns.md`; updates to `reframing-layouts.md`, `clipping.md` mode table, SKILL route table, `capabilities_menu.py`
+- **Tests** — `scripts/test_podcast_campaign.py` (offline mocks/fixtures); wired into `.github/workflows/ci.yml`
+
+### Notes
+
+- `default`, `stream-highlights`, `card-show`, and `gaming` CLI defaults and outputs remain backward-compatible.
+- No new required heavy dependencies. LR-ASD / Silero / Ollama stay optional.
+- Strictly MIT/Apache/BSD techniques; no AGPL or noncommercial code copied.
+
 ## [5.13.0] - 2026-12-20
 
 ### Added

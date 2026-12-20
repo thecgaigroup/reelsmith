@@ -1,5 +1,15 @@
 # Development Log
 
+## 2026-12-20 — Clipping expansion PR B: podcast & social-campaign (v5.14.0)
+
+**What changed**: PR B of the clipping expansion — `semantic_clips.py` (hook/arc scoring, mid-sentence guard, dead-air prune, optional `--llm-rerank`), `active_speaker.py` (LR-ASD optional + EMA/hysteresis camera with speaker/shot snap), `campaign.py` (brief validator, 3-hook A/B, multi-aspect safe-zone intersection, `campaign_manifest.json`); `--mode podcast` / `--mode social-campaign` wired through highlights/clipping/presets; docs; VERSION 5.14.0; offline tests in `test_podcast_campaign.py` (CI wired). Full local pytest: 311 passed, 1 skipped. Secret/privacy scan clean.
+
+**State**: Implementation on feature branch; PR for Marc merge approval (do not merge).
+
+**Where we left off**: Await CI green + review. Issue STATUS / Herdr comments may need manual post (API comment permission denied for this agent). Tracking: thecgaigroup/reelsmith#74.
+
+**Open**: Whether doctor.py should surface optional LR-ASD / Silero / Ollama as INFO rows later.
+
 ## 2026-12-20 — Gaming clipping expansion PR A (v5.13.0)
 
 **What changed**: PR A of the clipping expansion — `signals.py`, `markers.py`, `layouts.py`, `hud_events.py`; chat emote weights + TwitchDownloaderCLI VOD chat parser + `--chat-lead`; `--mode gaming` with `gaming.<game>` presets (incl. GTA 6); docs; VERSION 5.13.0; offline tests in `test_gaming_clipping.py`.

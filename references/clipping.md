@@ -249,6 +249,39 @@ python3 scripts/clipping.py process vod.mp4 \
 
 New helpers: `scripts/signals.py`, `scripts/markers.py`, `scripts/layouts.py`, optional `scripts/hud_events.py`. Stream-highlights / card-show / default CLI defaults stay backward-compatible (`--chat-lead` defaults to 6 s for stream-highlights when omitted).
 
+## Mode table
+
+| `--mode` | Best for | Primary signals |
+|----------|----------|-----------------|
+| `default` | Talking-head long-form | Transcript pacing + energy |
+| `stream-highlights` | Live / VOD with chat | Chat bursts → RMS → lexicon |
+| `card-show` | Whatnot / card pulls | Lexicon + baseline energy |
+| `gaming` | Gaming VODs | Signals + markers + weighted chat |
+| `podcast` | Interviews / podcasts | Semantic arcs + hooks (+ optional ASD) |
+| `social-campaign` | Brand campaigns | Brief gates + 3-hook A/B + multi-aspect |
+
+## Podcast & Social-Campaign Modes (v5.14.0)
+
+Semantic hook/arc scoring, active-speaker layouts, campaign briefs, 3-hook A/B, and multi-aspect exports. See **`references/clipping-social-campaigns.md`** (layouts/ASD snap rules in **`references/reframing-layouts.md`**).
+
+```bash
+python3 scripts/clipping.py process episode.mp4 \
+  --out output/podcast \
+  --mode podcast \
+  --transcript words.json \
+  --layout stacked-2speaker
+
+python3 scripts/clipping.py process master.mp4 \
+  --out output/campaign \
+  --mode social-campaign \
+  --transcript words.json \
+  --brief campaign_brief.json \
+  --hooks 3 \
+  --aspects 9:16,4:5,1:1,16:9
+```
+
+Helpers: `scripts/semantic_clips.py`, `scripts/active_speaker.py`, `scripts/campaign.py`. Existing `default` / `stream-highlights` / `card-show` / `gaming` defaults stay unchanged.
+
 ## Stream-Highlights Mode (v5.5.0)
 
 v5.5.0 adds stream-highlights mode for live streams and gaming VODs with chat-burst analysis.

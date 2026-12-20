@@ -18,11 +18,21 @@
               [--chat chat.json] [--twitch-vod-chat vod.json] [--markers markers.csv]
               [--chat-lead 8] [--layout facecam-overlay]
 
+  # Podcast mode (semantic hook/arc scoring + optional ASD):
+  highlights.py detect VIDEO --transcript words.json --out highlights.json --mode podcast
+              [--llm-rerank none|ollama] [--asd off|lr-asd] [--layout stacked-2speaker]
+
+  # Social-campaign mode (semantic + brief gates; hooks/aspects applied in clipping.py):
+  highlights.py detect VIDEO --transcript words.json --out highlights.json --mode social-campaign
+              [--brief campaign_brief.json] [--llm-rerank none]
+
 Scoring methods:
 1. DEFAULT mode: Speech pacing + punctuation + audio energy
 2. STREAM mode: Chat bursts (priority 1) > RMS loudness (priority 2) > speech-lexicon (priority 3, optional)
 3. CARD-SHOW mode: Speech-lexicon keyword cues + baseline-relative host voice energy (local/free default)
 4. GAMING mode: Signal fusion (loudness/onset/motion/…) + marker boosts + weighted chat + HUD events
+5. PODCAST mode: Semantic sentence/topic arcs + first-3s hook scoring + mid-sentence guard
+6. SOCIAL-CAMPAIGN mode: Podcast-style semantic scoring gated by campaign brief allow/deny lists
 
 No LLM required ($0). words.json format same as captions.py: [{"text": "word", "start": 1.2, "end": 1.5}, ...]
 chat.json format: [{"t": 10.5, "user": "username", "text": "message"}, ...]
@@ -76,6 +86,40 @@ def load_card_show_preset():
         "baseline_window_s": float(cfg.get("baseline_window_s", 30.0)),
         "segment_size_s": float(cfg.get("segment_size_s", 1.0)),
         "lexicon": list(cfg.get("lexicon") or []),
+    }
+
+
+def load_podcast_preset():
+    """Load podcast preset defaults from presets.json."""
+    raw = json.loads(PRESETS_PATH.read_text())
+    cfg = raw.get("podcast") or {}
+    return {
+        "score_threshold": float(cfg.get("score_threshold", 0.42)),
+        "clip_min": float(cfg.get("clip_min", 12.0)),
+        "clip_max": float(cfg.get("clip_max", 45.0)),
+        "hook_window_s": float(cfg.get("hook_window_s", 2.5)),
+        "layout": cfg.get("default_layout") or "stacked-2speaker",
+        "asd": cfg.get("asd") or "off",
+        "llm_rerank": cfg.get("llm_rerank") or "none",
+        "keep_pause_under_s": float(cfg.get("keep_pause_under_s", 0.35)),
+    }
+
+
+def load_social_campaign_preset():
+    """Load social_campaign preset defaults from presets.json."""
+    raw = json.loads(PRESETS_PATH.read_text())
+    cfg = raw.get("social_campaign") or {}
+    return {
+        "score_threshold": float(cfg.get("score_threshold", 0.45)),
+        "clip_min": float(cfg.get("clip_min", 10.0)),
+        "clip_max": float(cfg.get("clip_max", 35.0)),
+        "hooks": int(cfg.get("hooks", 3)),
+        "aspects": list(cfg.get("aspects") or ["9:16", "4:5", "1:1", "16:9"]),
+        "layout": cfg.get("default_layout") or "face",
+        "asd": cfg.get("asd") or "off",
+        "llm_rerank": cfg.get("llm_rerank") or "none",
+        "disclosure_from_frame_0": bool(cfg.get("disclosure_from_frame_0", True)),
+        "music_rule": cfg.get("music_rule") or "licensed_or_none",
     }
 
 
@@ -1010,6 +1054,156 @@ def detect_highlights_gaming_mode(
     )
 
 
+def detect_highlights_podcast_mode(
+    video_path,
+    words,
+    min_clip=None,
+    max_clip=None,
+    top_n=5,
+    all_moments=False,
+    score_threshold=None,
+    overlap_threshold=0.5,
+    llm_rerank="none",
+    asd="off",
+    layout=None,
+):
+    """Podcast / interview mode: semantic arcs + hook scoring + mid-sentence guard.
+
+    Optional active-speaker tracking attaches layout hints; never required.
+    """
+    sys.path.insert(0, str(HERE))
+    from semantic_clips import (
+        build_semantic_candidates,
+        detect_dead_air,
+        load_words as sem_load_words,
+    )
+
+    cfg = load_podcast_preset()
+    min_clip = float(cfg["clip_min"] if min_clip is None else min_clip)
+    max_clip = float(cfg["clip_max"] if max_clip is None else max_clip)
+    threshold = cfg["score_threshold"] if score_threshold is None else float(score_threshold)
+    llm_rerank = llm_rerank or cfg["llm_rerank"]
+    layout = layout or cfg["layout"]
+
+    words = sem_load_words(words)
+    print(
+        f"Podcast mode: clips={min_clip}-{max_clip}s, llm-rerank={llm_rerank}, "
+        f"asd={asd}, layout={layout}",
+        file=sys.stderr,
+    )
+
+    silence = []
+    try:
+        dead = detect_dead_air(video_path)
+        silence = dead.get("intervals") or []
+    except Exception as exc:
+        print(f"Warning: dead-air detect skipped ({exc})", file=sys.stderr)
+
+    limit = top_n if not all_moments else max(top_n * 5, 25)
+    candidates = build_semantic_candidates(
+        words,
+        min_clip=min_clip,
+        max_clip=max_clip,
+        top_n=limit,
+        llm_rerank_mode=llm_rerank,
+        silence_intervals=silence,
+    )
+    for c in candidates:
+        c["method"] = "podcast-semantic"
+        c["layout"] = layout
+        # Prefer peak near hook window start
+        c["peak_time"] = round(c["start"] + min(2.0, c["duration"] * 0.15), 2)
+
+    # Optional ASD layout hints (offline-safe)
+    if asd and asd != "off":
+        try:
+            from active_speaker import track_active_speaker
+            track = track_active_speaker(video_path, words=words, asd=asd)
+            hints = (track.get("layout_hints") or {}).get(layout) or \
+                (track.get("layout_hints") or {}).get("face")
+            for c in candidates:
+                c["asd_method"] = track.get("method")
+                if hints:
+                    c["layout_hints"] = {
+                        k: hints[k] for k in (
+                            "caption_anchor", "seam_y_frac", "crop_center", "active_speaker_crop"
+                        ) if k in hints
+                    }
+        except Exception as exc:
+            print(f"Warning: active-speaker skipped ({exc})", file=sys.stderr)
+
+    return finalize_highlights(
+        candidates, None if all_moments else top_n, overlap_threshold, threshold
+    )
+
+
+def detect_highlights_social_campaign_mode(
+    video_path,
+    words,
+    brief=None,
+    min_clip=None,
+    max_clip=None,
+    top_n=5,
+    all_moments=False,
+    score_threshold=None,
+    overlap_threshold=0.5,
+    llm_rerank="none",
+):
+    """Social-campaign mode: semantic candidates gated by campaign brief."""
+    sys.path.insert(0, str(HERE))
+    from campaign import moment_allowed, validate_brief
+
+    cfg = load_social_campaign_preset()
+    min_clip = float(cfg["clip_min"] if min_clip is None else min_clip)
+    max_clip = float(cfg["clip_max"] if max_clip is None else max_clip)
+    threshold = cfg["score_threshold"] if score_threshold is None else float(score_threshold)
+    llm_rerank = llm_rerank or cfg["llm_rerank"]
+
+    brief_doc = brief or {}
+    if isinstance(brief, (str, Path)):
+        brief_doc = json.loads(Path(brief).read_text())
+    report = validate_brief(brief_doc) if brief_doc else {"ok": True, "normalized": {}, "errors": [], "warnings": ["no brief"]}
+    if brief_doc and not report["ok"]:
+        print(f"Campaign brief errors: {report['errors']}", file=sys.stderr)
+        raise SystemExit("Invalid campaign brief")
+    brief_n = report.get("normalized") or brief_doc
+
+    print(
+        f"Social-campaign mode: clips={min_clip}-{max_clip}s, "
+        f"llm-rerank={llm_rerank}, brief_ok={report.get('ok')}",
+        file=sys.stderr,
+    )
+
+    hits = detect_highlights_podcast_mode(
+        video_path,
+        words,
+        min_clip=min_clip,
+        max_clip=max_clip,
+        top_n=top_n * 3 if not all_moments else top_n,
+        all_moments=True,
+        score_threshold=threshold * 0.85,
+        overlap_threshold=overlap_threshold,
+        llm_rerank=llm_rerank,
+        asd="off",
+        layout=cfg["layout"],
+    )
+    gated = []
+    for h in hits:
+        peak = float(h.get("peak_time", (h["start"] + h["end"]) / 2))
+        gate = moment_allowed(peak, brief_n) if brief_n else {"allowed": True, "reason": "no_brief"}
+        if not gate["allowed"]:
+            continue
+        row = dict(h)
+        row["method"] = "social-campaign"
+        row["brief_gate"] = gate["reason"]
+        row["layout"] = cfg["layout"]
+        gated.append(row)
+
+    return finalize_highlights(
+        gated, None if all_moments else top_n, overlap_threshold, threshold
+    )
+
+
 def finalize_highlights(candidates, top_n, overlap_threshold, score_threshold=None):
     """Sort, filter by score, deduplicate and return top N (or all) highlights."""
     # Sort by score
@@ -1087,9 +1281,10 @@ def main():
     parser.add_argument("video", help="Input video file")
     parser.add_argument("--transcript", help="Word timings JSON (captions.py format)")
     parser.add_argument("--out", required=True, help="Output highlights JSON")
-    parser.add_argument("--mode", choices=["default", "stream", "card-show", "gaming"],
+    parser.add_argument("--mode",
+                       choices=["default", "stream", "card-show", "gaming", "podcast", "social-campaign"],
                        default="default",
-                       help="Detection mode: default, stream, card-show, or gaming")
+                       help="Detection mode: default, stream, card-show, gaming, podcast, or social-campaign")
     parser.add_argument("--chat", help="Chat messages JSON for stream / gaming mode")
     parser.add_argument("--twitch-vod-chat", help="TwitchDownloaderCLI finished-VOD chat JSON")
     parser.add_argument("--speech-fallback", action="store_true",
@@ -1101,11 +1296,16 @@ def main():
     parser.add_argument("--chat-lead", type=float, default=None,
                        help="Seconds of lead-in before chat/signal peak (6-25; stream default 6)")
     parser.add_argument("--layout", default=None,
-                       help="Preferred 9:16 layout name (recorded on gaming highlights)")
+                       help="Preferred 9:16 layout name (recorded on gaming/podcast highlights)")
     parser.add_argument("--facecam-rect", default=None,
                        help="Manual facecam box x,y,w,h (passed through for clipping)")
     parser.add_argument("--signals", help="Precomputed signals.json (gaming mode)")
     parser.add_argument("--hud-events", help="Precomputed hud_events.json (gaming mode)")
+    parser.add_argument("--brief", help="campaign_brief.json (social-campaign mode)")
+    parser.add_argument("--llm-rerank", choices=["none", "ollama"], default="none",
+                       help="Optional LLM re-rank (default none = $0 heuristic)")
+    parser.add_argument("--asd", choices=["off", "lr-asd"], default="off",
+                       help="Active-speaker detector (default off = lightweight heuristic path)")
     parser.add_argument("--min-clip", type=float, default=None,
                        help="Minimum clip duration in seconds")
     parser.add_argument("--max-clip", type=float, default=None,
@@ -1206,6 +1406,50 @@ def main():
             if args.facecam_rect:
                 for h in highlights:
                     h["facecam_rect"] = args.facecam_rect
+        elif args.mode == "podcast":
+            if not args.transcript:
+                print("Error: --transcript required for podcast mode", file=sys.stderr)
+                sys.exit(1)
+            words = load_words(args.transcript)
+            if not words:
+                print(f"Error: No words found in {args.transcript}", file=sys.stderr)
+                sys.exit(1)
+            highlights = detect_highlights_podcast_mode(
+                args.video,
+                words,
+                min_clip=args.min_clip,
+                max_clip=args.max_clip,
+                top_n=args.top_n,
+                all_moments=args.all_moments,
+                score_threshold=args.score_threshold,
+                overlap_threshold=args.overlap_threshold,
+                llm_rerank=args.llm_rerank,
+                asd=args.asd,
+                layout=args.layout,
+            )
+        elif args.mode == "social-campaign":
+            if not args.transcript:
+                print("Error: --transcript required for social-campaign mode", file=sys.stderr)
+                sys.exit(1)
+            words = load_words(args.transcript)
+            if not words:
+                print(f"Error: No words found in {args.transcript}", file=sys.stderr)
+                sys.exit(1)
+            brief = None
+            if args.brief:
+                brief = json.loads(Path(args.brief).read_text())
+            highlights = detect_highlights_social_campaign_mode(
+                args.video,
+                words,
+                brief=brief,
+                min_clip=args.min_clip,
+                max_clip=args.max_clip,
+                top_n=args.top_n,
+                all_moments=args.all_moments,
+                score_threshold=args.score_threshold,
+                overlap_threshold=args.overlap_threshold,
+                llm_rerank=args.llm_rerank,
+            )
         elif args.mode == "stream":
             # Stream mode: chat bursts > RMS > speech-lexicon
             # Keep hardcoded 6s lead-in inside detect_highlights_stream_mode for BC.

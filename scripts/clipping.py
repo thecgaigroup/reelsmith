@@ -8,6 +8,10 @@
   clipping.py process VIDEO --out DIR --mode gaming --game gta
       [--chat chat.json] [--twitch-vod-chat vod.json] [--markers markers.csv]
       [--layout facecam-overlay] [--facecam-rect x,y,w,h] [--chat-lead 8]
+  clipping.py process VIDEO --out DIR --mode podcast --transcript words.json
+      [--layout stacked-2speaker] [--asd off|lr-asd] [--llm-rerank none]
+  clipping.py process VIDEO --out DIR --mode social-campaign --transcript words.json
+      --brief campaign_brief.json [--hooks 3] [--aspects 9:16,4:5,1:1,16:9]
 
 Workflow (default):
 1. Transcribe video (reuses parakeet/WhisperX if available)
@@ -22,6 +26,12 @@ See references/card-show.md.
 
 Gaming mode: signals + markers + weighted chat + 9:16 layouts (incl. GTA 6 presets).
 See references/clipping-gaming.md and references/reframing-layouts.md.
+
+Podcast mode: semantic hook/arc scoring + active-speaker layouts.
+See references/clipping-social-campaigns.md.
+
+Social-campaign mode: campaign brief + 3-hook A/B + multi-aspect exports + campaign_manifest.json.
+See references/clipping-social-campaigns.md.
 
 Output structure:
   OUTPUT_DIR/
@@ -1109,15 +1119,297 @@ def process_gaming(video_source, output_dir, chat_json=None, transcript_path=Non
     return summary
 
 
+def process_podcast(video_source, output_dir, transcript_path=None,
+                    min_clip=None, max_clip=None, top_n=5, layout=None,
+                    asd="off", llm_rerank="none", all_moments=False,
+                    score_threshold=None, profanity_mask=True):
+    """Podcast / interview clipper: semantic arcs + optional active-speaker layouts."""
+    output_dir = Path(output_dir)
+    output_dir.mkdir(parents=True, exist_ok=True)
+    video_path = video_source
+
+    sys.path.insert(0, str(HERE))
+    from highlights import load_podcast_preset
+    from layouts import LAYOUTS, apply_layout
+    from active_speaker import track_active_speaker
+
+    cfg = load_podcast_preset()
+    layout = layout or cfg.get("layout") or "stacked-2speaker"
+    if layout not in LAYOUTS:
+        print(f"Warning: unknown layout {layout!r}, using stacked-2speaker", file=sys.stderr)
+        layout = "stacked-2speaker"
+    min_clip = cfg["clip_min"] if min_clip is None else min_clip
+    max_clip = cfg["clip_max"] if max_clip is None else max_clip
+    asd = asd or cfg.get("asd") or "off"
+    llm_rerank = llm_rerank or cfg.get("llm_rerank") or "none"
+
+    if not transcript_path:
+        print("Error: --transcript required for podcast mode", file=sys.stderr)
+        sys.exit(1)
+
+    print(f"Processing podcast: {video_path}", file=sys.stderr)
+    print(f"Mode: podcast layout={layout} asd={asd}", file=sys.stderr)
+
+    words = json.loads(Path(transcript_path).read_text())
+    if isinstance(words, dict):
+        words_list = words.get("words") or []
+    else:
+        words_list = words
+
+    # Active speaker track (optional / heuristic)
+    asd_json = output_dir / "active_speaker.json"
+    try:
+        track = track_active_speaker(video_path, words=words_list, asd=asd)
+        asd_json.write_text(json.dumps(track, indent=2))
+    except Exception as exc:
+        print(f"Warning: active-speaker track failed ({exc})", file=sys.stderr)
+        track = {}
+
+    highlights_json = output_dir / "highlights.json"
+    hcmd = [
+        "python3", str(HERE / "highlights.py"), "detect",
+        str(video_path),
+        "--out", str(highlights_json),
+        "--mode", "podcast",
+        "--transcript", str(transcript_path),
+        "--min-clip", str(min_clip),
+        "--max-clip", str(max_clip),
+        "--top-n", str(top_n),
+        "--layout", layout,
+        "--asd", asd,
+        "--llm-rerank", llm_rerank,
+    ]
+    if all_moments:
+        hcmd.append("--all-moments")
+    if score_threshold is not None:
+        hcmd.extend(["--score-threshold", str(score_threshold)])
+    run_cmd(hcmd)
+
+    highlights = json.loads(highlights_json.read_text()) if highlights_json.exists() else []
+    print(f"Found {len(highlights)} podcast highlights", file=sys.stderr)
+
+    crop_center = None
+    hints = (track.get("layout_hints") or {}).get(layout) or (track.get("layout_hints") or {}).get("face")
+    if hints and hints.get("crop_center"):
+        crop_center = hints["crop_center"]
+
+    results = []
+    for i, highlight in enumerate(highlights, 1):
+        clip_dir = output_dir / f"clip_{i:03d}"
+        clip_dir.mkdir(parents=True, exist_ok=True)
+        start, end = highlight["start"], highlight["end"]
+        raw_clip = clip_dir / "raw.mp4"
+        extract_clip(video_path, start, end, raw_clip)
+        out_clip = clip_dir / "video.mp4"
+        clip_layout = highlight.get("layout") or layout
+        try:
+            geo = apply_layout(raw_clip, out_clip, clip_layout)
+            if crop_center:
+                geo["active_center"] = crop_center
+            if hints and hints.get("caption_anchor"):
+                geo["caption_anchor"] = hints["caption_anchor"]
+            (clip_dir / "layout.json").write_text(json.dumps(geo, indent=2))
+        except SystemExit:
+            apply_blur_fit(raw_clip, out_clip)
+
+        if transcript_path and Path(transcript_path).exists():
+            clip_words = [w for w in words_list if start <= float(w.get("start", -1)) < end]
+            shifted = shift_captions(clip_words, start)
+            if shifted:
+                if profanity_mask:
+                    from profanity_mask import mask_profanity_in_words
+                    shifted = mask_profanity_in_words(shifted, enabled=True)
+                (clip_dir / "words.json").write_text(json.dumps(shifted, indent=2))
+
+        results.append({
+            "clip_dir": str(clip_dir),
+            "highlight": highlight,
+            "video": str(out_clip),
+            "method": highlight.get("method", "podcast"),
+        })
+
+    summary = {
+        "source_video": str(video_path),
+        "mode": "podcast",
+        "layout": layout,
+        "asd": asd,
+        "llm_rerank": llm_rerank,
+        "highlights_count": len(highlights),
+        "clips_processed": len(results),
+        "clips_failed": 0,
+        "clips": results,
+    }
+    (output_dir / "summary.json").write_text(json.dumps(summary, indent=2))
+    print(f"\nPodcast processing complete: {len(results)} clips", file=sys.stderr)
+    return summary
+
+
+def process_social_campaign(video_source, output_dir, transcript_path=None,
+                            brief_path=None, min_clip=None, max_clip=None,
+                            top_n=5, hooks=3, aspects="9:16,4:5,1:1,16:9",
+                            llm_rerank="none", all_moments=False,
+                            score_threshold=None, profanity_mask=True):
+    """Social-campaign clipper: brief gates + 3-hook A/B + multi-aspect batch."""
+    output_dir = Path(output_dir)
+    output_dir.mkdir(parents=True, exist_ok=True)
+    video_path = video_source
+
+    sys.path.insert(0, str(HERE))
+    from highlights import load_social_campaign_preset
+    from campaign import (
+        build_campaign_manifest,
+        generate_hook_variants,
+        load_brief,
+        multi_aspect_geometry,
+        validate_brief,
+    )
+
+    cfg = load_social_campaign_preset()
+    min_clip = cfg["clip_min"] if min_clip is None else min_clip
+    max_clip = cfg["clip_max"] if max_clip is None else max_clip
+    hooks = int(hooks if hooks is not None else cfg.get("hooks", 3))
+    llm_rerank = llm_rerank or cfg.get("llm_rerank") or "none"
+    if isinstance(aspects, (list, tuple)):
+        aspects_s = ",".join(aspects)
+    else:
+        aspects_s = aspects or ",".join(cfg.get("aspects") or ["9:16"])
+
+    if not transcript_path:
+        print("Error: --transcript required for social-campaign mode", file=sys.stderr)
+        sys.exit(1)
+    if not brief_path:
+        print("Error: --brief required for social-campaign mode", file=sys.stderr)
+        sys.exit(1)
+
+    brief = load_brief(brief_path)
+    report = validate_brief(brief)
+    (output_dir / "brief_report.json").write_text(json.dumps(report, indent=2))
+    if not report["ok"]:
+        print(f"ERROR: invalid campaign brief: {report['errors']}", file=sys.stderr)
+        sys.exit(2)
+
+    print(f"Processing social-campaign: {video_path}", file=sys.stderr)
+    print(f"Mode: social-campaign hooks={hooks} aspects={aspects_s}", file=sys.stderr)
+
+    highlights_json = output_dir / "highlights.json"
+    hcmd = [
+        "python3", str(HERE / "highlights.py"), "detect",
+        str(video_path),
+        "--out", str(highlights_json),
+        "--mode", "social-campaign",
+        "--transcript", str(transcript_path),
+        "--brief", str(brief_path),
+        "--min-clip", str(min_clip),
+        "--max-clip", str(max_clip),
+        "--top-n", str(top_n),
+        "--llm-rerank", llm_rerank,
+    ]
+    if all_moments:
+        hcmd.append("--all-moments")
+    if score_threshold is not None:
+        hcmd.extend(["--score-threshold", str(score_threshold)])
+    run_cmd(hcmd)
+
+    highlights = json.loads(highlights_json.read_text()) if highlights_json.exists() else []
+    geo = multi_aspect_geometry(aspects_s)
+    (output_dir / "aspects.json").write_text(json.dumps(geo, indent=2))
+
+    all_variants = []
+    results = []
+    for i, highlight in enumerate(highlights, 1):
+        body = {
+            "id": f"clip{i:03d}",
+            "start": highlight["start"],
+            "end": highlight["end"],
+            "body_start": highlight["start"],
+            "body_end": highlight["end"],
+            "text": highlight.get("text") or highlight.get("hook") or "",
+            "hook_text": highlight.get("hook") or highlight.get("hook_text") or "",
+            "score": highlight.get("score"),
+        }
+        variants = generate_hook_variants(body, hooks=hooks)
+        all_variants.extend(variants)
+
+        clip_dir = output_dir / f"clip_{i:03d}"
+        clip_dir.mkdir(parents=True, exist_ok=True)
+        raw_clip = clip_dir / "raw.mp4"
+        extract_clip(video_path, highlight["start"], highlight["end"], raw_clip)
+
+        aspect_outs = []
+        for out in geo["outputs"]:
+            asp = out["aspect"].replace(":", "x")
+            dest = clip_dir / f"video_{asp}.mp4"
+            # Geometry-only export plan: write a stub sidecar; render via blur-fit scale when ffmpeg available
+            try:
+                w, h = out["width"], out["height"]
+                run_cmd([
+                    "ffmpeg", "-y", "-i", str(raw_clip),
+                    "-vf", (
+                        f"scale={w}:{h}:force_original_aspect_ratio=increase,"
+                        f"crop={w}:{h}"
+                    ),
+                    "-c:v", "libx264", "-pix_fmt", "yuv420p",
+                    "-c:a", "aac", "-shortest", "-movflags", "+faststart",
+                    str(dest),
+                ], check=False)
+            except Exception:
+                pass
+            aspect_outs.append({
+                "aspect": out["aspect"],
+                "path": str(dest) if dest.exists() else None,
+                "safe": out["safe"],
+            })
+
+        (clip_dir / "hook_variants.json").write_text(json.dumps(variants, indent=2))
+        # Disclosure-from-frame-0 marker
+        (clip_dir / "disclosure.txt").write_text(
+            (report["normalized"].get("disclosure_text") or "") + "\n"
+        )
+        results.append({
+            "clip_dir": str(clip_dir),
+            "highlight": highlight,
+            "variants": [v["variant_id"] for v in variants],
+            "aspects": aspect_outs,
+            "method": "social-campaign",
+        })
+
+    manifest = build_campaign_manifest(
+        report["normalized"], all_variants, aspects_s, clip_results=results,
+    )
+    manifest_path = output_dir / "campaign_manifest.json"
+    manifest_path.write_text(json.dumps(manifest, indent=2))
+
+    summary = {
+        "source_video": str(video_path),
+        "mode": "social-campaign",
+        "hooks": hooks,
+        "aspects": geo["aspects"],
+        "highlights_count": len(highlights),
+        "variants_count": len(all_variants),
+        "clips_processed": len(results),
+        "clips_failed": 0,
+        "campaign_manifest": str(manifest_path),
+        "brief_ok": report["ok"],
+        "clips": results,
+    }
+    (output_dir / "summary.json").write_text(json.dumps(summary, indent=2))
+    print(f"\nSocial-campaign complete: {len(results)} clips, "
+          f"{len(all_variants)} hook variants, manifest={manifest_path}",
+          file=sys.stderr)
+    return summary
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__,
                                    formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("action", choices=["process"], help="Action to perform")
     parser.add_argument("video", help="Input video file, folder of clips, or URL")
     parser.add_argument("--out", required=True, help="Output directory")
-    parser.add_argument("--mode", choices=["default", "stream-highlights", "card-show", "gaming"],
+    parser.add_argument("--mode",
+                       choices=["default", "stream-highlights", "card-show", "gaming",
+                                "podcast", "social-campaign"],
                        default="default",
-                       help="Processing mode: default, stream-highlights, card-show, or gaming")
+                       help="Processing mode: default, stream-highlights, card-show, gaming, podcast, or social-campaign")
     parser.add_argument("--transcript", help="Pre-existing transcript JSON (words.json format)")
     parser.add_argument("--chat", help="Chat messages JSON for stream / gaming mode")
     parser.add_argument("--twitch-vod-chat", help="TwitchDownloaderCLI finished-VOD chat JSON")
@@ -1166,6 +1458,15 @@ def main():
                        help="Extra card-show phrases (comma list or JSON path)")
     parser.add_argument("--speech-fallback", action="store_true",
                        help="Enable speech-lexicon fallback in stream-highlights mode")
+    parser.add_argument("--brief", help="campaign_brief.json (social-campaign mode)")
+    parser.add_argument("--hooks", type=int, default=3,
+                       help="Hook A/B variant count (social-campaign; default 3)")
+    parser.add_argument("--aspects", default="9:16,4:5,1:1,16:9",
+                       help="Comma aspects for multi-aspect export (social-campaign)")
+    parser.add_argument("--llm-rerank", choices=["none", "ollama"], default="none",
+                       help="Optional LLM re-rank for podcast/social-campaign (default none)")
+    parser.add_argument("--asd", choices=["off", "lr-asd"], default="off",
+                       help="Active-speaker detector for podcast (default off)")
 
     args = parser.parse_args()
     profanity_mask = not args.no_profanity_mask
@@ -1219,6 +1520,37 @@ def main():
                 all_moments=args.all_moments,
                 score_threshold=args.score_threshold,
                 run_hud=args.hud,
+            )
+        elif args.mode == "podcast":
+            summary = process_podcast(
+                args.video,
+                args.out,
+                transcript_path=args.transcript,
+                min_clip=args.min_clip,
+                max_clip=args.max_clip,
+                top_n=args.top_n,
+                layout=args.layout,
+                asd=args.asd,
+                llm_rerank=args.llm_rerank,
+                all_moments=args.all_moments,
+                score_threshold=args.score_threshold,
+                profanity_mask=profanity_mask,
+            )
+        elif args.mode == "social-campaign":
+            summary = process_social_campaign(
+                args.video,
+                args.out,
+                transcript_path=args.transcript,
+                brief_path=args.brief,
+                min_clip=args.min_clip,
+                max_clip=args.max_clip,
+                top_n=args.top_n,
+                hooks=args.hooks,
+                aspects=args.aspects,
+                llm_rerank=args.llm_rerank,
+                all_moments=args.all_moments,
+                score_threshold=args.score_threshold,
+                profanity_mask=profanity_mask,
             )
         elif args.mode == "stream-highlights":
             # Stream-highlights mode

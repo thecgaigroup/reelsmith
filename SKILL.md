@@ -42,6 +42,8 @@ kinetic type, correct logos — not grey placeholders or a talk-head TEMP divert
 - **Vertical clips from long-form video**: Extract face-tracked highlight moments from talking-head content for Reels, Shorts, TikTok (no single example; see references/clipping.md)
 - **Stream highlights from live streams and VODs**: Chat-burst scoring, URL input (yt-dlp), facecam-aware crop, profanity masking, optional models (no single example; see references/clipping.md)
 - **Gaming / VOD highlight clipper**: Signals + markers + weighted chat + 9:16 layouts (GTA 6 presets, facecam layouts) (no single example; see references/clipping-gaming.md)
+- **Podcast / interview clipper**: Semantic hook/arc scoring, mid-sentence guard, optional active-speaker layouts (stacked-2speaker / face) (no single example; see references/clipping-social-campaigns.md)
+- **Social-campaign clipper**: Campaign brief + 3-hook A/B matrix + multi-aspect exports + campaign_manifest.json (no single example; see references/clipping-social-campaigns.md)
 - **Whatnot / card-show highlight clipper**: Weekly card-show recording → 9:16 pull clips + optional stitched sizzle (lexicon + baseline energy, no chat required) (no single example; see references/card-show.md)
 - **Scoring & sound design (Cue)**: Compose original music synchronized to picture with dialogue ducking and mix QC (no single example; see references/scoring-workflow.md)
 - **Procedural music bed (music-skill)**: Optional zero-cost royalty-safe bed: editable MIDI composed to CC0/free instruments and stems (no paid AI audio) (no single example; see references/procedural-music.md)
@@ -91,6 +93,8 @@ Tell me what you need — aspect ratio, length, platform, and brand — and I'll
 | **Extract highlight clips from long-form video (talking-head, local files only)** | **clipping lane**, `clipping.py` | **clipping.md** — long-form to 9:16, face-tracked crop, highlight detection (CPU-only, $0, no LLM), shifted captions |
 | **Stream highlights from live streams and VODs** | **stream-highlights mode**, `clipping.py --mode stream-highlights` | **clipping.md** — chat-burst scoring, URL input (yt-dlp), facecam-aware crop, profanity masking, optional models (YuNet, YOLOX) |
 | **Gaming / VOD highlights (GTA 6, FPS, BR, …)** | **gaming mode**, `clipping.py --mode gaming` | **clipping-gaming.md** — signals.json, markers, weighted chat, HUD OCR (optional), 9:16 layouts (**reframing-layouts.md**) |
+| **Podcast / interview highlights** | **podcast mode**, `clipping.py --mode podcast` | **clipping-social-campaigns.md** — semantic arcs, hook scoring, mid-sentence guard, optional ASD / `--llm-rerank` |
+| **Social-campaign batch (brief + A/B hooks)** | **social-campaign mode**, `clipping.py --mode social-campaign` | **clipping-social-campaigns.md** — campaign_brief.json, 3-hook matrix, multi-aspect safe-zone intersection, campaign_manifest.json |
 | **Whatnot / card-show weekly pulls + sizzle** | **card-show mode**, `clipping.py --mode card-show` | **card-show.md** — lexicon + baseline-relative energy (no chat required), framing for overhead shots, moments.json, optional sizzle stitch |
 | Diagrams / math, Lottie, cut user footage, transcribe | Manim, Lottie, auto-editor, parakeet | helpers.md |
 | Script or VO lines | 2–3 options + `script_lint.py` | scriptwriting.md, voiceover.md |
