@@ -1,5 +1,15 @@
 # Development Log
 
+## 2026-12-20 — Pace / weak-second + decoded export QA (v5.12.0)
+
+**What changed**: Cinetic v3-inspired pace analyzer (`scripts/pace_review.py`), decoded-export / title-persistence / muted phone-width checks in `review.py`, timed-script rehearsal + end-card truncation docs, tests in CI, VERSION 5.12.0, MIT attribution.
+
+**State**: Implementation complete on `cursor/pace-export-qa-93d3`; PR open for Marc merge approval (do not merge). Full local pytest green (296 passed, 1 skipped). Secret/privacy scan clean on the diff.
+
+**Where we left off**: Await CI green + Marc merge. Herdr STATUS / issue labels may need manual post (API permission denied for this agent).
+
+**Open**: Whether pace WARN should ever fail `auto_pass` for extreme dead stretches (currently WARN/INFO only).
+
 ## 2026-12-20 — Procedural music-skill bed lane (v5.11.0)
 
 **What changed**: Optional music-skill procedural bed lane: `references/procedural-music.md`, `scripts/procedural_music.py` (detect / brief / duck-plan, never auto-install), offline tests, SKILL + capabilities_menu + music.md routing, MIT notice, VERSION 5.11.0. Grounded in owoevan-dev/music-skill v0.16.1 (`studio.py` commands only).

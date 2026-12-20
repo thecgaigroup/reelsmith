@@ -157,11 +157,24 @@ The reference's frames, words, lyrics, and music stay in the study folder. Nothi
 
 *Source: shot-by-shot made-by verdicts, seen-versus-inferred keys, the levelled package, the tells, remake units, the three layers and the narrative line after JuneYaooo/rea-video (Apache-2.0, Copyright 2026 JuneYaooo, github.com/JuneYaooo/rea-video @bb11b13) (`skills/rea-video/references/taxonomy.md`, `remake.md`, `output-template.md`) and the VIDEO.md format, videomd/videomd (Apache-2.0, github.com/videomd/videomd @0837221) (`docs/spec.md`). Our words. We do not produce a conforming VIDEO.md package; no rea-video code, case reports, or prompts are used.*
 
+## Pre-render timed-script rehearsal
+
+Play the words at their timestamps **before** the long render. A launch can pass technical review while the viewer still has no idea what the product does.
+
+1. On each shot that introduces visible editorial copy, record the actual `line` (viewer language), optional `role` (promise / proof / CTA), first clear frame (`readable`), and first frame the read no longer holds (`read_until`). Keep `label` as the editor's note only.
+2. Convert to the BRIEF clock: `frame = round(t * fps)`. Snapshot those frames and Read the PNGs (`brand-qa.md`). Seek the same `t` twice.
+3. Rehearse muted: step through the clear intervals in order. Overlaps count once. Empty gaps stay empty. If a dense phrase cannot be spoken comfortably in its window, shorten the line or give it more frames.
+4. Catch 1-frame title flashes here (a line that exists only on frame 0 and is gone by frame 1). `review.py check` also WARNs on title persistence after render.
+5. Then render a draft and run `review.py check` (decoded export, muted phone-width `phone_mute.jpg`, pace / weak-second `pace.json`).
+
+This is a practical gate, not a second storyboard format. Keep the lines on the board or in a small `script_map.json` next to it.
+
 ## Anti-patterns
 - Skipping the board and jumping to Flashtalk / AI talk-heads
 - Shipping placeholder-heavy animatics when selects exist (`HAVE`)
 - Putting unconfirmed faces on screen without `ID` clearance
 - Encoding client secret paths or private media into the public skill examples — use placeholders in repo examples
+- Shipping without a timed-script rehearsal (words never checked at their frames before render)
 
 ## Repo layout (suggested)
 ```

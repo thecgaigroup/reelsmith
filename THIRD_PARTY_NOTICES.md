@@ -85,6 +85,48 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
+## Cinetic (v3 concepts)
+
+Pace / weak-second review and decoded-export QA checks adapt free techniques from [Cinetic](https://github.com/Leonxlnx/cinetic) by Leonxlnx.
+
+**Source commit:** 3f7836b6b7b49f09c4b9768d8930b1ca8004164b (read 2026-12-20)
+
+**What was adapted (concepts restated in our code and words; no Cinetic files vendored):**
+- `scripts/pace_review.py` — motion-energy sampling (~100 ms), ~200 ms frame comparisons, ~1.4 s ranked quiet windows vs strongest passage, sustained quiet / dead-stretch reporting, inspired by `skills/cinetic-studio/scripts/tempo.py` and `references/effects.md` (“Review the weak seconds”)
+- `scripts/review.py` — decoded frame count vs presentation timestamps, PTS monotonicity, seeking sanity, frame-0 vs frame-1 title persistence, and a standardized muted phone-width artifact, inspired by Cinetic’s delivered-file / mute phone-width review guidance in `references/tools.md` and `SKILL.md`
+- `references/brand-qa.md` / `references/storyboard.md` — short pre-render timed-script rehearsal and end-card truncation prompts, inspired by Cinetic’s “read the script on its own” / rehearse-before-render guidance
+
+**What was NOT adapted (intentionally excluded):**
+- Cinetic’s compositor, lettering, kinetic, stage, rhythm, sound, study, and HTML proof player stacks
+- NumPy/OpenCV as required dependencies (Reelsmith keeps an FFmpeg + stdlib fallback)
+- Wholesale vendoring of `tempo.py`, `review.py`, or other Cinetic scripts
+
+**License (MIT):**
+
+```
+MIT License
+
+Copyright (c) 2026 Leonxlnx
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
+
 ## music-skill
 
 Optional procedural music-bed lane documents and bridges to [music-skill](https://github.com/owoevan-dev/music-skill) by owoevan-dev / music-skill contributors.
