@@ -80,6 +80,13 @@ CAPABILITIES = [
         "reference": "references/explainer-format-signal-shorts.md",
     },
     {
+        "name": "Viral teasers / traffic-driver hooks",
+        "description": "7-18 s scroll-stopping Reels/Shorts/TikTok promos that send people to a blog post, YouTube episode or podcast; never a recap of the content",
+        "template": None,  # creative mode, not a template
+        "example": None,  # No single example file
+        "reference": "references/viral-teaser.md",
+    },
+    {
         "name": "Client sizzle reels and awards cuts",
         "description": "Production-quality cuts from real footage with beat-synced kinetic type",
         "template": None,  # No template, custom HyperFrames workflow

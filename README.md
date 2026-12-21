@@ -19,6 +19,7 @@ Every example was rendered end to end on Linux before packaging.
 | **Slide presentations and kiosk loops** — Animated decks for talks, booths, or continuous display | <img src="examples/previews/slides-presentation-16x9.gif" width="120" alt="Slide presentations and kiosk loops"> |
 | **Feature explainers with narration** — Product walkthroughs with voiceover and auto-generated captions | <img src="examples/previews/feature-explainer-1x1.gif" width="120" alt="Feature explainers with narration"> |
 | **Educational explainers with charts and timelines** — Signal Shorts format explainers with visual data, maps, and timelines | See references/explainer-format-signal-shorts.md |
+| **Viral teasers / traffic-driver hooks** — 7-18 s scroll-stopping Reels/Shorts/TikTok promos that send people to a blog post, YouTube episode or podcast; never a recap of the content | See references/viral-teaser.md |
 | **Client sizzle reels and awards cuts** — Production-quality cuts from real footage with beat-synced kinetic type | See references/client-sizzle.md |
 | **CapCut-style beat-cut recaps (option)** — Fast 9:16 cuts from phone clips and photos on one steady track, no text or VO | See references/capcut-style.md |
 | **Vertical clips from long-form video** — Extract face-tracked highlight moments from talking-head content for Reels, Shorts, TikTok | See references/clipping.md |
