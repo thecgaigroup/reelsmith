@@ -9,7 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- **Viral teaser / traffic-driver hook mode** (`references/viral-teaser.md`): 7–18 s promos for blog posts, YouTube episodes and podcasts that never summarize the source; 0–1.5 s pattern interrupt, six wrapper archetypes, caption/CTA rules, and anti-boring QA checks T1–T15. Routed from SKILL.md and listed in the capabilities menu and README.
+- **Viral teaser / traffic-driver hook mode** (`references/viral-teaser.md`): 7–18 s promos for blog posts, YouTube episodes and podcasts that never summarize the source; duration-scaled beat bands (7–10 / 11–14 / 15–18 s), 0–1.5 s pattern interrupt, six wrapper archetypes including a truthful cold-open quote, caption/CTA rules, and anti-boring QA checks T1–T15 (stills for composition; timed muted playback + `ffprobe` / frame timestamps for timing). Routed from SKILL.md and listed in the capabilities menu and README.
 
 ## [5.15.0] - 2026-12-20
 

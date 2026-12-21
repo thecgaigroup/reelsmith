@@ -33,12 +33,38 @@ voice line. Same gates as every job: `review.py`, `brand-qa.md`, `export.py`. Ne
    deliver is not (it kills trust and watch-through on the next post).
 
 ## 2. Shape and timing (7–18 s total; default 12 s)
-| Beat | Time | What happens |
-|---|---|---|
-| **Interrupt** | 0–1.5 s | Pattern interrupt on **frame 0**: the hook text or striking visual is already on screen and moving. No fade-in, no logo card, no title card, no show intro. |
-| **Tension** | 1.5–8 s | Escalate the one question: show the odd visual, the number climbing, the contradiction. 2–4 cuts, on the beat. |
-| **Turn / withhold** | 8 s – end minus 2 s | Get close to the answer, then cut away or freeze just before it ("…and that's not even the weird part"). |
-| **Destination** | last 1.5–2.5 s | One end card: destination verb + where. Brand mark small, never the headline. |
+Scale the four beats to the chosen length **D** (7–18 s). Do **not** reuse one fixed timestamp table at every
+length: a tension window that ends at 8 s cannot fit a 7 s or 10 s cut.
+
+Invariants at every D:
+1. Interrupt always occupies **0–1.5 s** (hook fully readable by 1.5 s).
+2. End card always occupies the last **E** seconds, with **E ≥ 1.5** and **E ≤ 2.5**.
+3. Withhold is at least **1.0 s**, sits immediately before the end card, and never has zero duration.
+4. Tension fills `[1.5, D − E − W)`.
+
+Explicit bands (use the row that contains D; interpolate inside the band with the formulas below):
+
+| Band | E (end card) | W (withhold) | Interrupt | Tension | Turn / withhold | End card |
+|---|---|---|---|---|---|---|
+| **7–10 s** (short) | 1.5 | 1.0 | 0–1.5 | 1.5 → `D − 2.5` | `D − 2.5` → `D − 1.5` | last 1.5 s |
+| **11–14 s** (default, includes 12 s) | 1.5 | 1.5 | 0–1.5 | 1.5 → `D − 3.0` | `D − 3.0` → `D − 1.5` | last 1.5 s |
+| **15–18 s** (long) | 2.0 | 2.0 | 0–1.5 | 1.5 → `D − 4.0` | `D − 4.0` → `D − 2.0` | last 2.0 s |
+
+Worked lengths:
+
+| D | Interrupt | Tension | Turn / withhold | End card |
+|---|---|---|---|---|
+| **7 s** | 0–1.5 | 1.5–4.5 | 4.5–5.5 | 5.5–7.0 |
+| **10 s** | 0–1.5 | 1.5–7.5 | 7.5–8.5 | 8.5–10.0 |
+| **12 s** | 0–1.5 | 1.5–9.0 | 9.0–10.5 | 10.5–12.0 |
+| **18 s** | 0–1.5 | 1.5–14.0 | 14.0–16.0 | 16.0–18.0 |
+
+| Beat | What happens |
+|---|---|
+| **Interrupt** | Pattern interrupt on **frame 0**: the hook text or striking visual is already on screen and moving. No fade-in, no logo card, no title card, no show intro. |
+| **Tension** | Escalate the one question: show the odd visual, the number climbing, the contradiction. 2–4 cuts on an 11–14 s cut (fewer on a short cut), on the beat. |
+| **Turn / withhold** | Get close to the answer, then cut away or freeze just before it ("…and that's not even the weird part"). |
+| **Destination** | One end card: destination verb + where. Brand mark small, never the headline. |
 
 - Length: **7–18 s**. Over 18 s needs a written reason. Never 30 s for a teaser.
 - Pace: a visual change at least every 1.5–2 s. No freeze over 1.5 s except a deliberate withhold beat (max 1 s).
@@ -70,9 +96,9 @@ pick the sharpest (same habit as `scriptwriting.md`).
    *"Everyone says AI is saving them money."* → beat → *"Their invoices disagree."*
 2. **Live failure / before-after visual.** Open on the broken, dull or wrong version, snap to the fixed or
    surprising version, then cut before explaining how. Good for how-tos and tool posts.
-3. **Overheard / hot-mic tension.** Frame it as something said that wasn't meant to be heard: a quote pulled from
-   the episode, set as a caption over a paused, zoomed frame, with a "wait, did they just say…" beat. Use only
-   real quotes from the source.
+3. **Cold-open quote.** Drop the viewer straight into the sharpest real line from the published piece: set that
+   quote as a caption over a paused, zoomed frame. Use only a line that actually appears in the source. Present
+   it as a published statement from the piece — never as leaked, overheard, off-mic, or unintended.
 4. **Absurd analogy / meme-adjacent visual.** Explain the stake through one ridiculous but accurate comparison,
    shown visually ("This pricing model is a gym membership that charges you for leaving."). Keep it on topic;
    random meme bait buys views and loses the click.
@@ -84,7 +110,7 @@ pick the sharpest (same habit as `scriptwriting.md`).
 Optional add-on for any archetype: **Push into the screen** (a phone showing the article, a tap on one line, the
 camera pushes in). Borrow from `short-form-hook-formats` when available; keep it under 2 s.
 
-## 5. Destination end card (last 1.5–2.5 s)
+## 5. Destination end card (last E seconds; E ≥ 1.5, see §2 bands)
 - One verb, one destination: **"Full story: link in bio"**, **"Watch the full episode on YouTube"**, **"Hear the
   rest on the podcast"**. Match the destination the post actually links to.
 - Name the payoff without giving it: "Why, in the full breakdown." Not a summary sentence.
@@ -105,26 +131,34 @@ camera pushes in). Borrow from `short-form-hook-formats` when available; keep it
   - Bad: *"CGAI Signal: AI ROI gap, what McKinsey found in 2026. Read: blog… Watch: youtube… Listen: podcast…"*
 
 ## 7. Anti-boring Creative QA (reject before render, and again before delivery)
-Run this on the script/storyboard before rendering, and on `phone_mute.jpg` / `scenes.jpg` from
-`review.py check` after the draft. **Any FAIL sends the draft back for a rewrite; do not "fix in post".**
+Run this on the script/storyboard before rendering. After the draft, split the evidence:
+
+- **Still sheets** (`phone_mute.jpg`, `scenes.jpg`, `phone.jpg`, `safe.jpg` from `review.py check`): visual
+  composition, frame 0, text load, safe zones, readable type. A six-tile still strip cannot prove duration.
+- **Timing checks** (T2 hook readable by 1.5 s, T6 length, T7 pace/cut rhythm, T12 end-card duration, T15
+  first-1.5 s scroll): **timed, muted playback** of the draft, plus `pace.json` / `pace_strip.jpg` for pace.
+  Where automated, confirm with `ffprobe` duration and frame timestamps (for example `$HF snapshot --at 0`,
+  `--at 1.5`, and the planned end-card in-point). Do not mark a timing check PASS from stills alone.
+
+**Any FAIL sends the draft back for a rewrite; do not "fix in post".**
 
 | # | Check | FAIL if |
 |---|---|---|
 | T1 | Frame 0 interrupt | Frame 0 is a logo, title card, brand bumper, black/dark frame, or has no readable hook text/visual |
-| T2 | Hook by 1.5 s | The hook line is not fully readable by 1.5 s, or only makes sense with sound |
+| T2 | Hook by 1.5 s | On timed muted playback (and a frame at t ≤ 1.5 s), the hook line is not fully readable by 1.5 s, or only makes sense with sound. Stills alone cannot PASS this row |
 | T3 | Not a summary | The teaser states the article's takeaway, lists its points, or could replace reading it |
 | T4 | One tension | More than one question/claim competes, or there is no open question at all |
 | T5 | Payoff withheld | The answer, the number's meaning, or the fix is revealed before the end card |
-| T6 | Length | Longer than 18 s (without a written reason), or shorter than 7 s |
-| T7 | Pace | Any stretch over 2 s with no visual change (except one withhold beat of up to 1 s) |
+| T6 | Length | `ffprobe` duration outside 7–18 s (over 18 s needs a written reason); or the beat plan does not follow the §2 band for that D (interrupt 0–1.5 s, withhold ≥ 1.0 s, end card ≥ 1.5 s, all non-zero) |
+| T7 | Pace | On timed muted playback and `pace.json`, any stretch over 2 s with no visual change (except one withhold beat of up to 1 s) |
 | T8 | Text load | Any beat over 7 words or 2 lines; text outside safe zones; unreadable at phone width |
 | T9 | Banned phrases | "In today's post", "New episode", "Today we", "We discuss", "Check out", "CGAI Signal:", "Welcome" anywhere on screen |
 | T10 | Source excerpt | On-screen text or VO is the article headline or the first sentence of the transcript, unchanged |
-| T11 | Truth | Any stat, quote or claim not in the source, or a tease the destination does not pay off |
-| T12 | End card | Missing, under 1.5 s, names more than one destination, gives the payoff away, or shows a default/leftover line |
+| T11 | Truth | Any stat, quote or claim not in the source; a quote framed as leaked, overheard, or unintended; or a tease the destination does not pay off |
+| T12 | End card | On timed muted playback and frame timestamps at the card in/out, missing, shorter than the §2 band E (never under 1.5 s), names more than one destination, gives the payoff away, or shows a default/leftover line. Stills alone cannot PASS this row |
 | T13 | Caption | Over 2 lines or ~150 characters before hashtags, opens with the title or "CGAI Signal:", or is a list of links |
 | T14 | Variety | Same archetype as the previous post in a daily series |
-| T15 | Scroll test | A fresh reviewer, muted, at phone width, would not stop in the first 1.5 s, or cannot say what they'd click for |
+| T15 | Scroll test | On timed muted playback at phone width, a fresh reviewer would not stop in the first 1.5 s, or cannot say what they'd click for. Stills alone cannot PASS this row |
 
 Score the hook, tension, withhold and destination 1–10 each (brand-qa style). Ship at 8+ on every row.
 
@@ -138,7 +172,7 @@ Hook options (3, from 2+ archetypes):
   A)
   B)
   C)
-Beats: 0–1.5 s interrupt | tension | turn/withhold | end card      Total length (7–18 s):
+Beats (use the §2 band for D): interrupt 0–1.5 s | tension | withhold (band W, ≥1.0 s) | end card (band E, ≥1.5 s)      Total length D (7–18 s):
 On-screen text per beat (≤7 words):
 Sound: <hit / riser / music bed, license>
 Caption (≤2 lines) + CTA:

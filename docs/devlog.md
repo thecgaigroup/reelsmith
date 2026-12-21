@@ -2,11 +2,11 @@
 
 ## 2026-12-20 — Viral teaser / traffic-driver hook mode (v5.16.0)
 
-**What changed**: Added `references/viral-teaser.md` (7–18 s traffic-driver promos: never summarize, 0–1.5 s interrupt, six wrapper archetypes, caption/CTA rules, anti-boring QA T1–T15). Routed in SKILL.md; listed in `capabilities_menu.py` and README; VERSION/CHANGELOG bumped to 5.16.0. Account handles kept generic. Full CI pytest: 341 passed, 1 skipped.
+**What changed**: Added `references/viral-teaser.md` (7–18 s traffic-driver promos: never summarize, 0–1.5 s interrupt, six wrapper archetypes, caption/CTA rules, anti-boring QA T1–T15). Routed in SKILL.md; listed in `capabilities_menu.py` and README; VERSION/CHANGELOG bumped to 5.16.0. Account handles kept generic. Review follow-up: duration-scaled beat bands, cold-open quote (no leak framing), stills vs timed-playback QA. Full CI pytest: 341 passed, 1 skipped.
 
-**State**: Implementation on feature branch; PR for Marc merge approval (do not merge).
+**State**: Implementation on feature branch; PR for Marc merge approval (do not merge). Review returned NO-LAND on 9347bb8; docs patched on the same PR.
 
-**Where we left off**: Await CI green + review. Tracking: thecgaigroup/reelsmith#78. Issue STATUS / Herdr comments may need manual post (API comment/label permission denied for this agent).
+**Where we left off**: Await re-review after the beat/truth/QA doc fix. Tracking: thecgaigroup/reelsmith#78. Issue STATUS / Herdr comments may need manual post (API comment/label permission denied for this agent).
 
 **Open**: None for this mode; optional later: a rendered preview example GIF for the capabilities table.
 
