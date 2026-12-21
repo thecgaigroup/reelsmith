@@ -1,3 +1,10 @@
+<p align="left">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/brand/Reelsmith-Logo-On-Dark.svg">
+    <img src="docs/brand/Reelsmith-Logo-On-Light.svg" alt="Reelsmith" width="420">
+  </picture>
+</p>
+
 # Reelsmith
 
 A video skill for coding agents. It writes the script with you, plans the cut, gets your approval, and renders
