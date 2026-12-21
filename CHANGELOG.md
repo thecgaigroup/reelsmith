@@ -5,6 +5,12 @@ All notable changes to Reelsmith will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [5.16.0] - 2026-12-20
+
+### Added
+
+- **Viral teaser / traffic-driver hook mode** (`references/viral-teaser.md`): 7–18 s promos for blog posts, YouTube episodes and podcasts that never summarize the source; 0–1.5 s pattern interrupt, six wrapper archetypes, caption/CTA rules, and anti-boring QA checks T1–T15. Routed from SKILL.md and listed in the capabilities menu and README.
+
 ## [5.15.0] - 2026-12-20
 
 ### Added
