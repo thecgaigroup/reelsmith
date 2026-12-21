@@ -37,7 +37,7 @@ kinetic type, correct logos — not grey placeholders or a talk-head TEMP divert
 - **Slide presentations and kiosk loops**: Animated decks for talks, booths, or continuous display (see `examples/previews/slides-presentation-16x9.gif`)
 - **Feature explainers with narration**: Product walkthroughs with voiceover and auto-generated captions (see `examples/previews/feature-explainer-1x1.gif`)
 - **Educational explainers with charts and timelines**: Signal Shorts format explainers with visual data, maps, and timelines (no single example; see references/explainer-format-signal-shorts.md)
-- **Viral teasers / traffic-driver hooks**: 7-18 s scroll-stopping Reels/Shorts/TikTok promos that send people to a blog post, YouTube episode or podcast; never a recap of the content (no single example; see references/viral-teaser.md)
+- **Viral teasers / traffic-driver hooks**: 7-18 s scroll-stopping Reels/Shorts/TikTok promos that send people to a blog post, YouTube episode or podcast; never a recap of the content; beat-grid kinetic presets + reading-time guard (no single example; see references/viral-teaser.md)
 - **Client sizzle reels and awards cuts**: Production-quality cuts from real footage with beat-synced kinetic type (no single example; see references/client-sizzle.md)
 - **CapCut-style beat-cut recaps (option)**: Fast 9:16 cuts from phone clips and photos on one steady track, no text or VO (no single example; see references/capcut-style.md)
 - **Vertical clips from long-form video**: Extract face-tracked highlight moments from talking-head content for Reels, Shorts, TikTok (no single example; see references/clipping.md)
@@ -153,14 +153,18 @@ Stay on this lane until the user explicitly pivots. No Flashtalk or interview TE
 7. **Deliver:** attach files with one line each (aspect, length, LUFS), credits, AI disclosure when needed; offer re-cuts.
 
 Pre-render: rehearse timed on-screen words at their BRIEF frames (`storyboard.md`, `brand-qa.md`) before the long render.
+For kinetic / viral-teaser type, run `review.py reading-check cues.json [--bpm N]` (or `kinetic_beat.py reading-check`) so no cue exceeds readable WPM for its beat window. After a captioned Short/Reel draft, `review.py caption-silence VIDEO captions.srt --report review.html` flags captions over silence.
 
 ## Scripts (`scripts/`)
 `capabilities.py` features on/off | `brand.py` validate, bundle, from-logo, from-site | `reelsmith.py` list,
 sample, render, loop, seam | `script_lint.py` | `beats.py` grid, snap, fit, synth, lock | `stock.py` search, fetch,
 credit (API keys only, `--dry-run`) | `captions.py` build/burn | `review.py` check (cut list, clicks at cuts,
 decoded export, title persistence, muted phone-width, pace / weak-second, clip editorial QA), audit (static motion audit; runs
-automatically during render in WARNING-ONLY mode), pace, clip-qa, approve, status |
+automatically during render in WARNING-ONLY mode), pace, clip-qa, caption-silence, levels, compare, reading-check, approve, status |
 `pace_review.py` weak-second / motion-energy analyzer (FFmpeg + stdlib; NumPy optional) |
+`caption_silence_qa.py` SRT vs silencedetect overlap + offline `review.html` timeline |
+`kinetic_beat.py` beat-grid kinetic presets + pre-render reading-time / WPM guard |
+`clip_cut_qa.py` smart-GOP plan, VFR guard, SSIM/PSNR changed-span QA, broadcast luma/chroma, compact JSON |
 `clip_qa.py` per-clip editorial QA (10 rules → clip_qa.json) |
 `card_visuals.py` card-show close-ups, grade/price callouts, negotiation arcs |
 `export.py` run, overlay, list, loudnorm | `youtube_prep.py` | `presets.json`.

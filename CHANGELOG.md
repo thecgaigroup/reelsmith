@@ -5,6 +5,22 @@ All notable changes to Reelsmith will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [5.17.0] - 2026-12-21
+
+### Added
+
+- **MIT technique harvest** (concepts restated; no external tools vendored):
+  - **Caption vs silence + offline timeline** (`scripts/caption_silence_qa.py`, `review.py caption-silence`) — cross-check `.srt` cues against FFmpeg `silencedetect` intervals; write a self-contained `review.html` for visual/audio/caption QA. Source: ab069/shorts-upload-checker (MIT).
+  - **Beat-grid kinetic presets + reading-time guard** (`scripts/kinetic_beat.py`, `review.py reading-check`) — named entrance presets (`rise`, `slam`, `pop`, …) snapped to a BPM grid; pre-render WPM / seconds-per-word check for kinetic type and viral-teaser hooks. Source: altairyash/kinetype (MIT).
+  - **Smart-GOP / VFR / delivery QA** (`scripts/clip_cut_qa.py`, wired into `clipping.py` + `review.py levels|compare`) — keyframe-aware cut plan, VFR guard (`average|sampled|off`), SSIM/PSNR changed-span QA, broadcast luma/chroma legal-range checks (BT.709 / EBU R 103), compact JSON output. Source: kajisho5/ffmpeg-skill (MIT).
+- **Docs** — `references/review-and-qa.md`, `kinetic-type.md`, `viral-teaser.md`, `clipping.md`, SKILL.md, capabilities menu, THIRD_PARTY_NOTICES
+- **Tests** — `scripts/test_mit_harvest_qa.py` (offline + ffmpeg fixtures); wired into CI
+
+### Notes
+
+- Existing `review.py check` / clipping modes remain backward-compatible; new subcommands and `--vfr-guard` / `--accurate-cuts` are additive.
+- No new required dependencies. No paid generation paths.
+
 ## [5.16.0] - 2026-12-20
 
 ### Added

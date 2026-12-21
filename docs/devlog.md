@@ -1,5 +1,15 @@
 # Development Log
 
+## 2026-12-21 — MIT technique harvest (v5.17.0)
+
+**What changed**: Folded three MIT research picks into Reelsmith as techniques only (no wholesale vendoring): (1) `caption_silence_qa.py` + `review.py caption-silence` — SRT vs `silencedetect` overlap + offline `review.html`; (2) `kinetic_beat.py` + `review.py reading-check` — beat-grid kinetic presets + pre-render WPM/glance guard for kinetic-type / viral-teaser; (3) `clip_cut_qa.py` + clipping/`review.py levels|compare` — smart-GOP plan, VFR guard, SSIM/PSNR changed-span QA, broadcast luma/chroma, compact JSON. VERSION/CHANGELOG/SKILL/refs/THIRD_PARTY bumped to 5.17.0; tests in `test_mit_harvest_qa.py` wired into CI. Tracking: thecgaigroup/reelsmith#80.
+
+**State**: Implementation on feature branch; PR for Marc merge approval (do not merge).
+
+**Where we left off**: Await CI green + review. Issue STATUS / Herdr comments may need manual post (API comment permission denied for this agent).
+
+**Open**: Whether `doctor.py` should surface the new subcommands as INFO rows; full hybrid MPEG-TS smart-cut mux remains out of scope (plan + VFR-aware single-command cut only).
+
 ## 2026-12-20 — Viral teaser / traffic-driver hook mode (v5.16.0)
 
 **What changed**: Added `references/viral-teaser.md` (7–18 s traffic-driver promos: never summarize, 0–1.5 s interrupt, six wrapper archetypes, caption/CTA rules, anti-boring QA T1–T15). Routed in SKILL.md; listed in `capabilities_menu.py` and README; VERSION/CHANGELOG bumped to 5.16.0. Account handles kept generic. Review follow-up: duration-scaled beat bands, cold-open quote (no leak framing), stills vs timed-playback QA. Full CI pytest: 341 passed, 1 skipped.

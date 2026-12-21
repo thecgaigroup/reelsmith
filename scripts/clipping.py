@@ -2,6 +2,7 @@
 """Long-form to vertical 9:16 clipping pipeline.
 
   clipping.py process VIDEO --out OUTPUT_DIR [--min-clip 10] [--max-clip 60] [--top-n 5]
+      [--vfr-guard average|sampled|off] [--accurate-cuts]
   clipping.py process VIDEO --out DIR --mode stream-highlights [--chat chat.json]
   clipping.py process VIDEO_OR_FOLDER --out DIR --mode card-show --all-moments --sizzle
       [--framing card] [--clean-voice] [--vo none|kokoro]
@@ -54,6 +55,10 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 
+# Set by main() from --vfr-guard / --accurate-cuts; extract_clip reads these.
+_VFR_GUARD = "average"
+_ACCURATE_CUTS = False
+
 def run_cmd(cmd, check=True):
     """Run command and return result."""
     result = subprocess.run(cmd, capture_output=True, text=True)
@@ -77,18 +82,42 @@ def transcribe_video(video_path, output_path):
     print("For now, provide a words.json transcript with --transcript option", file=sys.stderr)
     sys.exit(1)
 
-def extract_clip(video_path, start, end, output_path):
-    """Extract clip segment using ffmpeg."""
-    duration = end - start
-    cmd = [
-        "ffmpeg", "-y",
-        "-ss", str(start),
-        "-t", str(duration),
-        "-i", str(video_path),
-        "-c", "copy",
-        str(output_path)
-    ]
-    run_cmd(cmd)
+def extract_clip(video_path, start, end, output_path, vfr_guard=None, accurate=None):
+    """Extract clip segment using ffmpeg with a VFR-aware smart cut.
+
+    Default: stream-copy when the source looks constant-frame-rate; re-encode
+    when the VFR guard fires or accurate=True. Falls back to the historic
+    stream-copy command if clip_cut_qa is unavailable.
+    """
+    if vfr_guard is None:
+        vfr_guard = _VFR_GUARD
+    if accurate is None:
+        accurate = _ACCURATE_CUTS
+    try:
+        sys.path.insert(0, str(HERE))
+        import clip_cut_qa
+        result = clip_cut_qa.cut_segment(
+            video_path, float(start), float(end), output_path,
+            accurate=accurate, vfr_mode=vfr_guard,
+        )
+        if result.get("vfr_reason"):
+            print(f"VFR guard: {result['vfr_reason']} (mode={result.get('mode')})",
+                  file=sys.stderr)
+        return result
+    except Exception as exc:
+        print(f"Warning: smart cut unavailable ({exc}); falling back to stream copy",
+              file=sys.stderr)
+        duration = end - start
+        cmd = [
+            "ffmpeg", "-y",
+            "-ss", str(start),
+            "-t", str(duration),
+            "-i", str(video_path),
+            "-c", "copy",
+            str(output_path)
+        ]
+        run_cmd(cmd)
+        return {"status": "ok", "mode": "copy", "fallback": True}
 
 def shift_captions(words, offset):
     """Shift caption timings by offset seconds."""
@@ -1536,8 +1565,15 @@ def main():
                        help="Optional LLM re-rank for podcast/social-campaign (default none)")
     parser.add_argument("--asd", choices=["off", "lr-asd"], default="off",
                        help="Active-speaker detector for podcast (default off)")
+    parser.add_argument("--vfr-guard", choices=["average", "sampled", "off"], default="average",
+                       help="Refuse stream-copy on VFR sources (average|sampled|off; default average)")
+    parser.add_argument("--accurate-cuts", action="store_true",
+                       help="Force frame-accurate re-encode on every clip cut")
 
     args = parser.parse_args()
+    global _VFR_GUARD, _ACCURATE_CUTS
+    _VFR_GUARD = args.vfr_guard
+    _ACCURATE_CUTS = bool(args.accurate_cuts)
     profanity_mask = not args.no_profanity_mask
 
     if args.action == "process":
