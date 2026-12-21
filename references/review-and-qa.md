@@ -120,7 +120,42 @@ For each frame `i`, measure how much it differs from frame `i-1` and from frame 
 
 Plan with rule 8 in `motion-design.md`. Check the built comp per block of on-screen text: time it from the first frame the whole block is inside the frame, and count only that first unbroken stretch. It passes at (characters ÷ 15) + 1.5 s, and never under 1.5 s; for Chinese, Japanese or Korean, count 4.5 characters per second. A block that never fully enters the frame never passes. New words under the same block restart the clock. A typewriter line is timed as the full line. Text nobody is meant to read in full (signage in a fly-through, fine print on the end card) is marked as a pass-by and not timed; anything the film needs read is never marked. Burned-in captions follow their own timing (`captions.md`).
 
-*Source: the reading-time rule after lemomo-ai/lemo-opuscar (MIT, Copyright (c) 2026 Lemomo (LemoLab), github.com/lemomo-ai/lemo-opuscar @00a7f9e), `core/render/readcheck.mjs`. Our words; no code copied. Its docs (CC BY-NC 4.0) were not used.*
+For **kinetic type and viral-teaser hooks** before render, also run the beat-grid reading-time guard (glance ~0.22 s/word + WPM ceiling; spoken lines ~2.6 wps):
+
+```bash
+python3 scripts/review.py reading-check cues.json [--bpm 120] [--wpm 240] [--json]
+# or: python3 scripts/kinetic_beat.py reading-check cues.json --bpm 120
+```
+
+`cues.json` is a list of `{id, text, at, hold|out|window, in?}` (times in beats when `--bpm` is set). Exit 1 when any cue is unreadably fast. Preset list: `kinetic_beat.py list`. See `kinetic-type.md`.
+
+*Source: the reading-time rule after lemomo-ai/lemo-opuscar (MIT, Copyright (c) 2026 Lemomo (LemoLab), github.com/lemomo-ai/lemo-opuscar @00a7f9e), `core/render/readcheck.mjs`. Beat-grid glance rule after altairyash/kinetype (MIT). Our words; no code copied. lemo-opuscar docs (CC BY-NC 4.0) were not used.*
+
+## Caption vs silence (Shorts / Reels preflight)
+
+Cross-check a burned or sidecar `.srt` against FFmpeg `silencedetect` so captions do not sit over dead air. Findings are **review warnings**, not automatic FAILs — listen before uploading (music beds and deliberate pauses fool the detector).
+
+```bash
+python3 scripts/review.py caption-silence out/x-9x16.mp4 out/x.srt \
+    --report out/_review/caption_silence.html [--include-captions] [--compact-json]
+# or: python3 scripts/caption_silence_qa.py VIDEO captions.srt --report review.html
+```
+
+Writes an offline self-contained `review.html` timeline (cue row + silence row; optional local MP4 picker; no media embedded). Caption text is redacted unless `--include-captions`.
+
+*Source: ab069/shorts-upload-checker (MIT). Concepts restated; upstream not vendored. See `THIRD_PARTY_NOTICES.md`.*
+
+## Broadcast levels + SSIM/PSNR changed-span QA
+
+```bash
+python3 scripts/review.py levels out/x-9x16.mp4 --standard bt709|ebu-r103 [--tolerance 1.0] [--compact-json]
+python3 scripts/review.py compare out/graded.mp4 out/ref.mp4 [--expect-changed 1.0-2.5] [--ssim-warn 0.98]
+# or: python3 scripts/clip_cut_qa.py levels|compare …
+```
+
+`levels` samples `signalstats` for luma/chroma excursions outside BT.709 or EBU R 103. `compare` reports mean/worst SSIM and mean PSNR (`null` when ffmpeg reports infinite PSNR on identical pictures — JSON stays RFC-8259). With `--expect-changed START-END` it requires a localized SSIM dip inside each named `[start, end)` span (a change outside the span does not count).
+
+*Source: kajisho5/ffmpeg-skill (MIT). Concepts restated; upstream not vendored.*
 
 ## Self-eval at every cut
 

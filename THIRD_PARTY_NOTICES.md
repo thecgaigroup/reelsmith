@@ -97,6 +97,128 @@ SOFTWARE.
 
 No AGPL or noncommercial code was copied. Paid voice-isolator paths are documented opt-in stubs only (not bundled).
 
+## Shorts Upload Checker (caption / silence QA)
+
+Caption-vs-silence overlap review and the offline `review.html` timeline adapt free techniques from [shorts-upload-checker](https://github.com/ab069/shorts-upload-checker) by Abdullah Khan.
+
+**Source commit:** 8fe4d39 (read 2026-12-21)
+
+**What was adapted (concepts restated in our code and words; no upstream files vendored):**
+- `scripts/caption_silence_qa.py` — SubRip cue parse, FFmpeg `silencedetect` interval merge, caption/silence overlap warnings, self-contained offline HTML timeline with local file picker
+- `scripts/review.py caption-silence` — CLI wrapper; optional `--report review.html` / `--compact-json`
+
+**What was NOT adapted (intentionally excluded):**
+- Upstream 9:16 aspect hard-fail as a Reelsmith gate (presets already cover aspect)
+- Wholesale vendoring of `shorts_check.py`
+
+**License (MIT):**
+
+```
+MIT License
+
+Copyright (c) 2026 Abdullah Khan
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
+
+## kinetype (beat-grid kinetic presets)
+
+Named kinetic-type entrance presets on a BPM beat grid and the pre-render reading-time glance rule adapt free techniques from [kinetype](https://github.com/altairyash/kinetype) by Yash Yadav.
+
+**Source commit:** 4b08b75 (read 2026-12-21)
+
+**What was adapted (concepts restated in our code and words; no upstream files vendored):**
+- `scripts/kinetic_beat.py` — named presets (`rise`, `slam`, `pop`, `cascade`, …) with unit/stagger/duration/mask defaults; snap to quarter-beat when BPM is set; pre-render reading-time check (~0.22 s/word glance + WPM ceiling; spoken-line WPS guard)
+- `scripts/review.py reading-check` — CLI wrapper
+- `references/kinetic-type.md` / `references/viral-teaser.md` — routing notes for beat-grid presets and the reading-time guard
+
+**What was NOT adapted (intentionally excluded):**
+- kinetype’s GSAP runtime, editor, TTS, music generator, or schema/validator stack
+- Wholesale vendoring of `presets.ts` / `schema.ts`
+
+**License (MIT):**
+
+```
+MIT License
+
+Copyright (c) 2026 Yash Yadav
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
+
+## ffmpeg-skill (smart-GOP / VFR / delivery QA)
+
+Smart-GOP cut planning, VFR guards, SSIM/PSNR changed-span QA, broadcast luma/chroma legal-range checks, and compact JSON output adapt free techniques from [ffmpeg-skill](https://github.com/kajisho5/ffmpeg-skill) by kajisho5.
+
+**Source commit:** 69925be (read 2026-12-21)
+
+**What was adapted (concepts restated in our code and words; no upstream files vendored):**
+- `scripts/clip_cut_qa.py` — keyframe-aware head/copy/tail plan; average/sampled/off VFR guard; stream-copy vs accurate re-encode cut; SSIM/PSNR compare + `--expect-changed` spans; BT.709 / EBU R 103 levels via `signalstats`; compact JSON trimmer
+- `scripts/clipping.py` — `--vfr-guard` / `--accurate-cuts`; `extract_clip` uses the VFR-aware cut
+- `scripts/review.py levels|compare` — CLI wrappers
+
+**What was NOT adapted (intentionally excluded):**
+- ffmpeg-skill’s full hybrid MPEG-TS smart-cut muxer, MCP server, platform export tables, or graphics/caption stacks
+- Wholesale vendoring of `_smartcut.py`, `cut.py`, or `_common/`
+
+**License (MIT):**
+
+```
+MIT License
+
+Copyright (c) 2026 kajisho5
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
+
 ## Cinetic (v3 concepts)
 
 Pace / weak-second review and decoded-export QA checks adapt free techniques from [Cinetic](https://github.com/Leonxlnx/cinetic) by Leonxlnx.

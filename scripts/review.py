@@ -11,6 +11,14 @@
   review.py audit COMP_DIR_OR_FILE [--json report.json]    # static motion audit of a HyperFrames/Remotion comp
                                                            # (exit 1 on any FAIL; no render, no network)
   review.py pace VIDEO [--out pace.json] [--strip strip.jpg]  # weak-second / pace review (see pace_review.py)
+  review.py caption-silence VIDEO captions.srt [--report review.html] [--json]
+      # SRT cues vs silencedetect overlap + optional offline timeline HTML
+  review.py levels VIDEO [--standard bt709|ebu-r103] [--tolerance 1.0] [--json]
+      # broadcast luma/chroma legal-range check
+  review.py compare OUTPUT REFERENCE [--expect-changed START-END] [--json]
+      # SSIM/PSNR changed-span QA
+  review.py reading-check cues.json [--bpm 120] [--json]
+      # pre-render kinetic / viral-teaser reading-time guard
 
 Auto checks: resolution/fps/duration vs preset, loudness (EBU R128 integrated + true peak),
 black frames, long silence (dead air), frozen mid-video stretches, frozen ending, photosensitive flashes (WCAG 2.3.1 heuristic),
@@ -1001,6 +1009,35 @@ def main():
     p = sp.add_parser("clip-qa", help="Per-clip editorial QA (wraps clip_qa.py)")
     p.add_argument("video"); p.add_argument("--out", type=Path)
     p.add_argument("--mode", default=None); p.add_argument("--fixtures", type=Path)
+    p = sp.add_parser("caption-silence", help="SRT vs silencedetect overlap + optional review.html")
+    p.add_argument("video"); p.add_argument("captions")
+    p.add_argument("--silence-db", type=float, default=-35.0)
+    p.add_argument("--min-silence", type=float, default=0.5)
+    p.add_argument("--min-overlap", type=float, default=0.5)
+    p.add_argument("--report", type=Path, help="Write offline review.html timeline")
+    p.add_argument("--include-captions", action="store_true")
+    p.add_argument("--json", action="store_true")
+    p.add_argument("--compact-json", action="store_true")
+    p = sp.add_parser("levels", help="Broadcast luma/chroma legal-range check")
+    p.add_argument("video")
+    p.add_argument("--standard", choices=["bt709", "ebu-r103"], default="bt709")
+    p.add_argument("--tolerance", type=float, default=1.0)
+    p.add_argument("--sample-frames", type=int, default=120)
+    p.add_argument("--json", action="store_true")
+    p.add_argument("--compact-json", action="store_true")
+    p = sp.add_parser("compare", help="SSIM/PSNR changed-span QA")
+    p.add_argument("path"); p.add_argument("reference")
+    p.add_argument("--expect-changed", action="append", default=[])
+    p.add_argument("--ssim-warn", type=float, default=0.98)
+    p.add_argument("--json", action="store_true")
+    p.add_argument("--compact-json", action="store_true")
+    p = sp.add_parser("reading-check", help="Pre-render kinetic reading-time guard")
+    p.add_argument("cues")
+    p.add_argument("--bpm", type=float)
+    p.add_argument("--wpm", type=float, default=240.0)
+    p.add_argument("--min-seconds-per-word", type=float, default=0.22)
+    p.add_argument("--json", action="store_true")
+    p.add_argument("--compact-json", action="store_true")
     a = ap.parse_args()
     if a.cmd == "audit":
         if not Path(a.target).exists():
@@ -1030,6 +1067,55 @@ def main():
         if a.fixtures:
             argv += ["--fixtures", str(a.fixtures)]
         sys.exit(clip_qa.main(argv))
+    if a.cmd == "caption-silence":
+        sys.path.insert(0, str(HERE))
+        import caption_silence_qa
+        argv = [str(a.video), str(a.captions),
+                "--silence-db", str(a.silence_db),
+                "--min-silence", str(a.min_silence),
+                "--min-overlap", str(a.min_overlap)]
+        if a.report:
+            argv += ["--report", str(a.report)]
+        if a.include_captions:
+            argv.append("--include-captions")
+        if a.compact_json:
+            argv.append("--compact-json")
+        elif a.json:
+            argv.append("--json")
+        sys.exit(caption_silence_qa.main(argv))
+    if a.cmd == "levels":
+        sys.path.insert(0, str(HERE))
+        import clip_cut_qa
+        argv = ["levels", str(a.video), "--standard", a.standard,
+                "--tolerance", str(a.tolerance), "--sample-frames", str(a.sample_frames)]
+        if a.compact_json:
+            argv.append("--compact-json")
+        elif a.json:
+            argv.append("--json")
+        sys.exit(clip_cut_qa.main(argv))
+    if a.cmd == "compare":
+        sys.path.insert(0, str(HERE))
+        import clip_cut_qa
+        argv = ["compare", str(a.path), str(a.reference), "--ssim-warn", str(a.ssim_warn)]
+        for span in a.expect_changed or []:
+            argv += ["--expect-changed", span]
+        if a.compact_json:
+            argv.append("--compact-json")
+        elif a.json:
+            argv.append("--json")
+        sys.exit(clip_cut_qa.main(argv))
+    if a.cmd == "reading-check":
+        sys.path.insert(0, str(HERE))
+        import kinetic_beat
+        argv = ["reading-check", str(a.cues), "--wpm", str(a.wpm),
+                "--min-seconds-per-word", str(a.min_seconds_per_word)]
+        if a.bpm is not None:
+            argv += ["--bpm", str(a.bpm)]
+        if a.compact_json:
+            argv.append("--compact-json")
+        elif a.json:
+            argv.append("--json")
+        sys.exit(kinetic_beat.main(argv))
     if a.cmd == "check":
         res = check(a.video, a.out, a.preset, a.expect_seconds, a.credits, a.job)
         sys.exit(0 if res["auto_pass"] else 1)

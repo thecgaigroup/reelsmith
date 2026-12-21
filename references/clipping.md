@@ -134,7 +134,28 @@ new_time = max(0, original_time - clip_start_time)
 
 Test requirement 4: Shifting by T preserves cue count and moves last cue's end by exactly T.
 
-### 4. Review gate
+### 4. Smart-GOP extract + VFR guard
+
+`clipping.py` cuts via `clip_cut_qa.cut_segment` (not a bare stream-copy):
+
+- **`--vfr-guard average`** (default): if nominal vs average frame rate diverge by >1%, force an accurate re-encode (lossless VFR cuts land off-frame).
+- **`--vfr-guard sampled`**: sample packet PTS deltas; re-encode when timing is variable or inconclusive.
+- **`--vfr-guard off`**: keep stream-copy even on suspected VFR (noted in the cut result).
+- **`--accurate-cuts`**: always re-encode.
+- **Plan:** `python3 scripts/clip_cut_qa.py plan VIDEO --start S --end E --json` shows the head(reencode)/copy/tail(reencode) keyframe plan without writing.
+
+Compact machine output: add `--compact-json` on `clip_cut_qa.py` / `review.py levels|compare|caption-silence`.
+
+After export, optional delivery QA:
+
+```bash
+python3 scripts/review.py levels clip.mp4 --standard bt709 --compact-json
+python3 scripts/review.py caption-silence clip.mp4 clip.srt --report clip_review.html
+```
+
+*Source: kajisho5/ffmpeg-skill (MIT) smart-GOP / VFR / levels concepts. Restated; not vendored. See `THIRD_PARTY_NOTICES.md`.*
+
+### 5. Review gate
 
 Each clip passes through `review.py check`:
 - **Aspect ratio:** Must be exactly 9:16 (test requirement 1)

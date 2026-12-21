@@ -21,6 +21,12 @@ Those describe how to open a piece of content. This mode is for a piece that **p
 Engine: HyperFrames by default (kinetic type, beat-cut stills). Remotion only if the teaser's type locks to a
 voice line. Same gates as every job: `review.py`, `brand-qa.md`, `export.py`. Never auto-post.
 
+**Beat-grid type + reading-time guard:** pick a named entrance from `kinetic_beat.py list` (`slam` / `rise` /
+`pop` for the 0–1.5 s interrupt; quieter presets for tension). Snap to BPM when the bed has one. Before render,
+run `review.py reading-check cues.json [--bpm N]` so no hook line exceeds readable WPM for its beat window
+(`kinetic-type.md`). After a captioned draft, `review.py caption-silence VIDEO captions.srt --report review.html`
+flags captions over silence.
+
 ## 1. Core principle: never summarize the article
 1. Read the source once and pull out **the single most surprising thing**: a number, a reversal, a contradiction,
    a weird detail, a stake. Write it down as one sentence. That is the **seed**.

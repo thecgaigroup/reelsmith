@@ -32,6 +32,33 @@ Mask or clip, staggered by **line** (a read) or **word** (a tagline). Character 
 
 `mask-reveal-up` is the default for body and headline lines. Reach for the other recipes on purpose, not once per shot.
 
+## Beat-grid entrance presets
+
+Named entrances aligned to a BPM beat grid (for kinetic cards and viral-teaser hooks). Resolve one before you author the tween; snap duration/stagger to the grid when `--bpm` is set.
+
+```bash
+python3 scripts/kinetic_beat.py list
+python3 scripts/kinetic_beat.py resolve slam --bpm 120 --json
+python3 scripts/review.py reading-check cues.json --bpm 120   # pre-render WPM / glance guard
+```
+
+| Id | Default unit | Use |
+|---|---|---|
+| `rise` | word | Default confident line; slides up out of a mask |
+| `slam` | word | Impact word on a beat; huge→crisp in ~0.45 s |
+| `pop` | char | Per-character pop; short hits |
+| `cascade` | char | Chars cascade from above |
+| `flip` | char | Perspective flip |
+| `typewriter` | char | Caret type-on |
+| `zoom` / `blur` / `wipe` / `slide` | line | Line-scale moves |
+| `stretch` / `scatter` / `sweep` | char | Specialty char moves |
+| `smear` / `drop` | line | Motion-blur smear / vertical drop |
+| `shuffle` | word | Typeface flicker then land |
+
+These ids are **house recipe names** you implement in GSAP or Remotion (same rule as the table above). They are not HyperFrames registry blocks. Each resolves to a `spring_hint` of `snappy-headline`, `elegant-editorial`, or `heavy-logo`. Pre-render: every text cue must stay on screen ≥ ~0.22 s/word (and inside the WPM ceiling); `reading-check` exits 1 when a cue is a flash. Viral teasers: `viral-teaser.md`.
+
+*Source: altairyash/kinetype (MIT) entrance vocabulary + glance rule. Concepts restated; upstream not vendored. See `THIRD_PARTY_NOTICES.md`.*
+
 ## Spring presets
 
 `overshootClamping` sits **inside** `config`. Display type never bounces. UI chrome is a separate, smaller spring (`motion-design.md`), not one of these.
