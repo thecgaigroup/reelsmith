@@ -26,6 +26,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 import re
 import subprocess
 import sys
@@ -51,6 +52,32 @@ _SSIM_FRAME = re.compile(r"n:(\d+) .*All:([0-9.]+)")
 
 def _sh(cmd, **kw):
     return subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", errors="replace", **kw)
+
+
+def finite_or_none(value):
+    """Map non-finite floats (inf/NaN) and their string forms to None for strict JSON."""
+    if value is None:
+        return None
+    if isinstance(value, str):
+        raw = value.strip().lower()
+        if raw in ("inf", "+inf", "-inf", "infinity", "+infinity", "-infinity", "nan"):
+            return None
+        try:
+            value = float(raw)
+        except ValueError:
+            return None
+    try:
+        number = float(value)
+    except (TypeError, ValueError):
+        return None
+    if not math.isfinite(number):
+        return None
+    return number
+
+
+def dumps_json(doc, indent=2):
+    """Strict RFC-8259 JSON (rejects NaN/Infinity)."""
+    return json.dumps(doc, indent=indent, allow_nan=False)
 
 
 def probe_video(path):
@@ -329,7 +356,13 @@ def cut_segment(video, start, end, output, accurate=False, vfr_mode="average", c
 
 
 def compare_pictures(path, reference):
-    """SSIM (mean + worst frame) and PSNR (mean) of path vs reference."""
+    """SSIM (mean + worst frame) and PSNR (mean) of path vs reference.
+
+    `psnr` is always JSON-safe: identical clips often report `inf` from ffmpeg;
+    those values become `None` (`null`) so `--json` / `--compact-json` stay
+    RFC-8259 compliant. Per-frame SSIM is returned as `frame_ssim`
+    `[{frame, ssim}, ...]` (0-based frame index) for span-local QA.
+    """
     with tempfile.TemporaryDirectory(prefix="reelsmith_ssim_") as tmp:
         stats = Path(tmp) / "ssim.log"
         # Pair by frame index (setpts=N), not timestamps — avoids VFR mismatch.
@@ -358,15 +391,16 @@ def compare_pictures(path, reference):
         if not ssim_m or not frames:
             return None
         worst = min(frames, key=lambda f: f[1])
-        mean_psnr = psnr_m.group(1) if psnr_m else None
+        mean_psnr = finite_or_none(psnr_m.group(1) if psnr_m else None)
+        # ffmpeg stats `n` is 1-based; expose 0-based frame index for span math.
+        frame_ssim = [{"frame": n - 1, "ssim": score} for n, score in frames]
         return {
             "ssim": float(ssim_m.group(1)),
             "worst_ssim": worst[1],
             "worst_frame": worst[0] - 1,
             "frames": len(frames),
-            "psnr": None if mean_psnr is None else (
-                float("inf") if mean_psnr == "inf" else float(mean_psnr)
-            ),
+            "psnr": mean_psnr,
+            "frame_ssim": frame_ssim,
         }
 
 
@@ -382,13 +416,26 @@ def parse_changed_span(raw):
     return start, end
 
 
+def span_frame_scores(frame_ssim, start, end, rate):
+    """Return SSIM scores whose frame time falls in [start, end)."""
+    if rate <= 0:
+        return []
+    scores = []
+    for row in frame_ssim or []:
+        t = float(row["frame"]) / rate
+        if start - 1e-9 <= t < end - 1e-9:
+            scores.append(float(row["ssim"]))
+    return scores
+
+
 def changed_span_qa(path, reference, expect_changed=None, ssim_warn=COMPARE_SSIM_WARN,
                     fps=None):
     """Compare pictures and score whether declared change spans look changed.
 
     Without expect_changed: PASS when mean SSIM >= warn (near-identical), else WARN.
-    With expect_changed: each span should show a dip in local SSIM (worst frame
-    inside the span below warn). Spans are matched via worst_frame index / fps.
+    With expect_changed: each span must show a localized SSIM dip (min SSIM over
+    frames whose presentation time falls in [start, end) is below `ssim_warn`).
+    A global change outside the named span does not satisfy the span.
     """
     cmp = compare_pictures(path, reference)
     if cmp is None:
@@ -401,22 +448,32 @@ def changed_span_qa(path, reference, expect_changed=None, ssim_warn=COMPARE_SSIM
             # Fall back to probe.
             meta = probe_video(path)
             rate = float(meta.get("fps") or 30.0)
-        worst_t = cmp["worst_frame"] / rate
+        frame_ssim = cmp.get("frame_ssim") or []
         for raw in expect_changed:
             start, end = parse_changed_span(raw)
-            hit = start - 1e-3 <= worst_t <= end + 1e-3
-            # A declared change span must not look identical overall.
-            ok = cmp["worst_ssim"] < ssim_warn
+            local = span_frame_scores(frame_ssim, start, end, rate)
+            if not local:
+                ok = False
+                span_worst = None
+                issues.append(
+                    f"expected change in {start:.2f}-{end:.2f}s but no frames "
+                    f"were scored inside that span"
+                )
+            else:
+                span_worst = min(local)
+                ok = span_worst < ssim_warn
+                if not ok:
+                    issues.append(
+                        f"expected change in {start:.2f}-{end:.2f}s but pictures stay "
+                        f"near-identical there (span worst SSIM {span_worst:.4f} ≥ {ssim_warn})"
+                    )
             spans.append({
                 "start": start, "end": end,
-                "worst_frame_in_span": hit,
+                "frames_in_span": len(local),
+                "worst_ssim_in_span": span_worst,
+                "worst_frame_in_span": span_worst is not None and span_worst < ssim_warn,
                 "ok": ok,
             })
-            if not ok:
-                issues.append(
-                    f"expected change in {start:.2f}-{end:.2f}s but pictures stay "
-                    f"near-identical (worst SSIM {cmp['worst_ssim']:.4f} ≥ {ssim_warn})"
-                )
         status = "fail" if issues else "pass"
     else:
         status = "pass" if cmp["ssim"] >= ssim_warn else "review"
@@ -424,9 +481,11 @@ def changed_span_qa(path, reference, expect_changed=None, ssim_warn=COMPARE_SSIM
             issues.append(
                 f"mean SSIM {cmp['ssim']:.4f} < {ssim_warn} (visible difference likely)"
             )
+    # Drop dense per-frame series from the top-level compare echo (still used above).
+    compare_out = {k: v for k, v in cmp.items() if k != "frame_ssim"}
     return {
         "status": status,
-        "compare": cmp,
+        "compare": compare_out,
         "ssim_warn": ssim_warn,
         "expect_changed": spans,
         "issues": issues,
@@ -646,15 +705,16 @@ def main(argv=None):
     except (ValueError, OSError, RuntimeError, subprocess.TimeoutExpired) as err:
         doc = {"status": "error", "message": str(err)}
         if getattr(args, "compact_json", False) or getattr(args, "json", False):
-            print(json.dumps(doc if not args.compact_json else compact_json(doc), indent=2))
+            payload = compact_json(doc) if args.compact_json else doc
+            print(dumps_json(payload))
         else:
             print(f"ERROR: {err}", file=sys.stderr)
         return 2
 
     if getattr(args, "compact_json", False):
-        print(json.dumps(compact_json(doc), indent=2))
+        print(dumps_json(compact_json(doc)))
     elif getattr(args, "json", False):
-        print(json.dumps(doc, indent=2))
+        print(dumps_json(doc))
     else:
         status = doc.get("status", "?")
         print(str(status).upper())

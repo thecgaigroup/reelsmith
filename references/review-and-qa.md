@@ -153,7 +153,7 @@ python3 scripts/review.py compare out/graded.mp4 out/ref.mp4 [--expect-changed 1
 # or: python3 scripts/clip_cut_qa.py levels|compare …
 ```
 
-`levels` samples `signalstats` for luma/chroma excursions outside BT.709 or EBU R 103. `compare` reports mean/worst SSIM and mean PSNR; with `--expect-changed` it requires a visible dip inside the named spans.
+`levels` samples `signalstats` for luma/chroma excursions outside BT.709 or EBU R 103. `compare` reports mean/worst SSIM and mean PSNR (`null` when ffmpeg reports infinite PSNR on identical pictures — JSON stays RFC-8259). With `--expect-changed START-END` it requires a localized SSIM dip inside each named `[start, end)` span (a change outside the span does not count).
 
 *Source: kajisho5/ffmpeg-skill (MIT). Concepts restated; upstream not vendored.*
 

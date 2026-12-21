@@ -8,7 +8,7 @@ window is too short to read at a glance.
   python3 kinetic_beat.py list
   python3 kinetic_beat.py resolve slam --bpm 120
   python3 kinetic_beat.py reading-check cues.json [--bpm 120] [--wpm 240]
-      [--min-seconds-per-word 0.22] [--json] [--compact-json] [--strict]
+      [--min-seconds-per-word 0.22] [--json] [--compact-json]
 
 `cues.json` is a list of objects:
   {"id": "hook", "text": "Stop scrolling", "at": 0, "hold": 2}
@@ -262,8 +262,6 @@ def main(argv=None):
     p.add_argument("--say-wps", type=float, default=DEFAULT_SAY_WPS)
     p.add_argument("--json", action="store_true")
     p.add_argument("--compact-json", action="store_true")
-    p.add_argument("--strict", action="store_true",
-                   help="Exit 1 when any cue fails (default: exit 1 on fail)")
 
     args = ap.parse_args(argv)
     if args.cmd == "list":

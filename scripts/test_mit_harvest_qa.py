@@ -14,7 +14,9 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from io import StringIO
 from pathlib import Path
+from unittest import mock
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
@@ -326,6 +328,69 @@ class TestCompactJson(unittest.TestCase):
         self.assertNotIn("reason", compact["plan"][0])
 
 
+class TestFiniteOrNoneAndSpanScores(unittest.TestCase):
+    def test_finite_or_none_maps_nonfinite(self):
+        self.assertIsNone(clip_cut_qa.finite_or_none("inf"))
+        self.assertIsNone(clip_cut_qa.finite_or_none("+inf"))
+        self.assertIsNone(clip_cut_qa.finite_or_none("-Infinity"))
+        self.assertIsNone(clip_cut_qa.finite_or_none("nan"))
+        self.assertIsNone(clip_cut_qa.finite_or_none(float("inf")))
+        self.assertIsNone(clip_cut_qa.finite_or_none(float("nan")))
+        self.assertEqual(clip_cut_qa.finite_or_none("42.5"), 42.5)
+        self.assertEqual(clip_cut_qa.finite_or_none(30.0), 30.0)
+
+    def test_dumps_json_rejects_nonfinite(self):
+        with self.assertRaises(ValueError):
+            clip_cut_qa.dumps_json({"psnr": float("inf")})
+        self.assertEqual(json.loads(clip_cut_qa.dumps_json({"psnr": None}))["psnr"], None)
+
+    def test_span_frame_scores_half_open(self):
+        frames = [
+            {"frame": 0, "ssim": 0.5},   # t=0.0 @ 10fps
+            {"frame": 5, "ssim": 0.9},   # t=0.5
+            {"frame": 10, "ssim": 0.95}, # t=1.0 — excluded by [0, 1)
+            {"frame": 15, "ssim": 0.99}, # t=1.5
+        ]
+        local = clip_cut_qa.span_frame_scores(frames, 0.0, 1.0, rate=10.0)
+        self.assertEqual(local, [0.5, 0.9])
+        empty = clip_cut_qa.span_frame_scores(frames, 2.0, 3.0, rate=10.0)
+        self.assertEqual(empty, [])
+
+    def test_expect_changed_fails_when_change_outside_span(self):
+        """Regression: global worst SSIM outside [start,end) must not false-pass."""
+        # Change only in the first second (frames 0–29 @ 30fps). Tail is identical.
+        frame_ssim = (
+            [{"frame": i, "ssim": 0.40} for i in range(0, 30)]
+            + [{"frame": i, "ssim": 0.995} for i in range(30, 90)]
+        )
+        fake = {
+            "ssim": 0.80,
+            "worst_ssim": 0.40,
+            "worst_frame": 0,
+            "frames": len(frame_ssim),
+            "psnr": 18.0,
+            "frame_ssim": frame_ssim,
+        }
+        with mock.patch.object(clip_cut_qa, "compare_pictures", return_value=fake):
+            # Named span is in the unchanged tail → fail (old bug: global worst passed).
+            miss = clip_cut_qa.changed_span_qa(
+                Path("cand.mp4"), Path("ref.mp4"),
+                expect_changed=["1.5-2.5"], ssim_warn=0.98, fps=30,
+            )
+            self.assertEqual(miss["status"], "fail")
+            self.assertFalse(miss["expect_changed"][0]["ok"])
+            self.assertGreaterEqual(miss["expect_changed"][0]["worst_ssim_in_span"], 0.98)
+
+            # Same change inside the named span → pass.
+            hit = clip_cut_qa.changed_span_qa(
+                Path("cand.mp4"), Path("ref.mp4"),
+                expect_changed=["0.0-1.0"], ssim_warn=0.98, fps=30,
+            )
+            self.assertEqual(hit["status"], "pass")
+            self.assertTrue(hit["expect_changed"][0]["ok"])
+            self.assertLess(hit["expect_changed"][0]["worst_ssim_in_span"], 0.98)
+
+
 @unittest.skipUnless(_have_ffmpeg(), "ffmpeg/ffprobe required")
 class TestClipCutQaLive(unittest.TestCase):
     def test_probe_and_cut_cfr(self):
@@ -365,6 +430,8 @@ class TestClipCutQaLive(unittest.TestCase):
             same = clip_cut_qa.changed_span_qa(a, b, ssim_warn=0.98)
             self.assertEqual(same["status"], "pass")
             self.assertGreaterEqual(same["compare"]["ssim"], 0.98)
+            # Identical clips often report ffmpeg PSNR=inf — must stay JSON-safe.
+            self.assertIsNone(same["compare"]["psnr"])
             # Different picture should drop SSIM.
             other = td / "other.mp4"
             subprocess.run([
@@ -377,9 +444,35 @@ class TestClipCutQaLive(unittest.TestCase):
             diff = clip_cut_qa.changed_span_qa(
                 other, a, expect_changed=["0.0-1.5"], ssim_warn=0.98,
             )
-            self.assertIn(diff["status"], ("pass", "fail"))
+            self.assertEqual(diff["status"], "pass")
             self.assertLess(diff["compare"]["ssim"], 0.98)
             self.assertIsNotNone(diff["compare"]["psnr"])
+            self.assertTrue(diff["expect_changed"][0]["ok"])
+
+    def test_compare_compact_json_identical_is_strict_json(self):
+        """Regression: identical clips must not emit Infinity under --compact-json."""
+        with tempfile.TemporaryDirectory() as td:
+            td = Path(td)
+            a = make_tone_video(td / "a.mp4", seconds=1.0)
+            b = td / "b.mp4"
+            shutil.copy(a, b)
+            buf = StringIO()
+            with mock.patch("sys.stdout", buf):
+                rc = clip_cut_qa.main([
+                    "compare", str(a), str(b), "--compact-json",
+                ])
+            self.assertEqual(rc, 0)
+            raw = buf.getvalue()
+            # Strict RFC-8259: reject NaN/Infinity constants (Python json.loads
+            # accepts them by default — force failure via parse_constant).
+            def _reject_nonfinite(const):
+                raise ValueError(f"non-finite JSON constant: {const}")
+
+            parsed = json.loads(raw, parse_constant=_reject_nonfinite)
+            self.assertIn("compare", parsed)
+            self.assertIsNone(parsed["compare"].get("psnr"))
+            # Round-trip through dumps with allow_nan=False must succeed.
+            clip_cut_qa.dumps_json(parsed)
 
     def test_cli_plan_compact_json(self):
         with tempfile.TemporaryDirectory() as td:
@@ -394,8 +487,6 @@ class TestClipCutQaLive(unittest.TestCase):
 class TestReviewWiring(unittest.TestCase):
     def test_review_help_lists_new_commands(self):
         import review
-        from io import StringIO
-        from unittest import mock
         buf = StringIO()
         with mock.patch("sys.argv", ["review.py", "--help"]):
             with mock.patch("sys.stdout", buf), mock.patch("sys.stderr", buf):

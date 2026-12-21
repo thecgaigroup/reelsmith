@@ -16,6 +16,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Docs** — `references/review-and-qa.md`, `kinetic-type.md`, `viral-teaser.md`, `clipping.md`, SKILL.md, capabilities menu, THIRD_PARTY_NOTICES
 - **Tests** — `scripts/test_mit_harvest_qa.py` (offline + ffmpeg fixtures); wired into CI
 
+### Fixed
+
+- `clip_cut_qa.py compare`: non-finite PSNR (`inf`/`NaN`) serializes as JSON `null` with `allow_nan=False` (identical clips no longer emit invalid `Infinity`).
+- `clip_cut_qa.py --expect-changed`: SSIM scored inside each `[start, end)` span (no false pass when the only change is outside the named span).
+- `kinetic_beat.py`: removed unused `--strict` flag (exit 1 on fail was already the default).
+
 ### Notes
 
 - Existing `review.py check` / clipping modes remain backward-compatible; new subcommands and `--vfr-guard` / `--accurate-cuts` are additive.

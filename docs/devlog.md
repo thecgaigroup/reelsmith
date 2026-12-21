@@ -1,5 +1,15 @@
 # Development Log
 
+## 2026-12-21 — PR #81 review fixes (Infinity JSON + span-local expect-changed)
+
+**What changed**: Addressed independent review REVISE on #81: (1) map non-finite PSNR (`inf`/`NaN`) to `null` via `finite_or_none`, serialize CLI JSON with `allow_nan=False`; (2) `--expect-changed` now scores min SSIM over frames in `[start, end)` (no more false pass from global worst outside the span); (3) removed unused `kinetic_beat.py --strict`. Regression tests for both blockers.
+
+**State**: Fixes on `cursor/harvest-mit-qa-kinetic-68f3`; do not merge until CI green + re-review.
+
+**Where we left off**: Push + confirm CI; await re-review LAND.
+
+**Open**: Same as prior harvest entry (`doctor.py` INFO rows; hybrid MPEG-TS mux out of scope).
+
 ## 2026-12-21 — MIT technique harvest (v5.17.0)
 
 **What changed**: Folded three MIT research picks into Reelsmith as techniques only (no wholesale vendoring): (1) `caption_silence_qa.py` + `review.py caption-silence` — SRT vs `silencedetect` overlap + offline `review.html`; (2) `kinetic_beat.py` + `review.py reading-check` — beat-grid kinetic presets + pre-render WPM/glance guard for kinetic-type / viral-teaser; (3) `clip_cut_qa.py` + clipping/`review.py levels|compare` — smart-GOP plan, VFR guard, SSIM/PSNR changed-span QA, broadcast luma/chroma, compact JSON. VERSION/CHANGELOG/SKILL/refs/THIRD_PARTY bumped to 5.17.0; tests in `test_mit_harvest_qa.py` wired into CI. Tracking: thecgaigroup/reelsmith#80.
