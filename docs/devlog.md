@@ -1,5 +1,14 @@
 # Development Log
 
+## 2026-12-22 — Modern music, transitions, effects and anti-repetition rotation (v5.20.0)
+
+**What changed**: Marc asked for music and transitions that stay modern and stop repeating, for effects, transitions and tools to be kept updated frequently, for the GitHub repo and skill to stay updated, and noted that Reelsmith has a lot built in that is not being surfaced. v5.20.0 adds a modern transition catalog (`references/transitions.md`), a Modern Effects Library (`references/motion-design.md`), a 13-style modern music palette and SFX / micro-foley palette (`references/music.md`, `references/procedural-music.md`), the anti-repetition rule and Surface the Full Toolbox pre-flight (`SKILL.md`), the Freshness & Variety gate (`references/brand-qa.md`), and `scripts/rotation_log.py` with `references/rotation-log.md`.
+
+**State**: Staged at /workspace/reelsmith-5.20.0-staging for a PR to thecgaigroup/reelsmith; not pushed. PR for review (do not merge).
+
+**Where we left off**: Await review and PR. Tool upgrades (HyperFrames 0.9.7 pin vs 0.10.x) are listed for a separate tested upgrade.
+
+
 ## 2026-12-21 — Studio deck, podcast highlight and Wrapped craft standards (v5.19.0)
 
 **What changed**: Added `references/studio-deck-and-wrapped.md` covering (1) full-stack orchestration across HyperFrames, Remotion, OpenMotion, KREW Studio, procedural / FFT-reactive audio, kinetic typography, Red Chair QA and quoted AI generation; (2) the tactile Braun-inspired studio deck standard for music and catalog showcases, with its year-in-review extension; (3) podcast highlight and Wrapped craft standards (anti-static ban, frame-0 hook, bespoke metaphors, verbatim end cards, broadcast audio). SKILL.md gained full-stack framing and a routing section; `references/templates.md` and `references/brand-qa.md` gained cross-links and gates; VERSION/CHANGELOG/README bumped to 5.19.0. Staged on top of v5.18.0.

@@ -167,3 +167,93 @@ The same restraint, as numbers you can build in HyperFrames (CSS, SVG and GSAP o
 The `ffmpeg` lines above were run on a synthetic 1080p clip for this page; they need no build beyond the `ffmpeg` already required. Run `review.py check` after any finishing pass: grain and glitch can trip the flash and pop checks.
 
 *Source: technique survey of pmndrs/react-postprocessing (MIT, @e07ef9a; effect parameters in `docs/effects/`), fand/vfx-js (MIT, @1d9bb68; its effect list), Alchemist0823/three.quarks (MIT, @9d0445c; ribbon trails), and the speed-based shutter in annnguyentt/anatomy-reveal-skill (MIT, @dd01e1c, `references/shots.md`). None of those packages is used; every recipe above is a CSS, GSAP or `ffmpeg` rebuild in our words.*
+
+
+## Modern transition catalog (v5.20.0)
+
+Added 2026-12-22 from Marc's direction: keep transitions modern and stop reusing the same seams. Everything in the sections above still applies. This catalog widens the choices. It adds no package: each recipe is a hard cut plus motion on the paused GSAP timeline, a CSS or SVG mask, or one `ffmpeg` pass. The HyperFrames and Remotion columns name only blocks and presentations already listed above. When a family has no named block, build the move; do not invent a block name (rule 4).
+
+Rules for the catalog:
+- **One primary family per film, one or two accents** (rule 1). The family is what the rotation log records.
+- **Every seam ends on the beat grid** (`b(n)`, `music.md`). A seam that crosses a beat lands on it.
+- **Every accent seam gets its matching sound** from the SFX & micro-foley palette in `music.md`, placed with its sync tap. A silent accent seam reads as a slide in a deck.
+- **Nothing dips to empty.** Both shots hand off together (rule 3).
+- **Focus bar:** the seam carries the eye to the next beat's one focal point. It never adds a second competing element, a frame border, or chrome.
+
+Pixel sizes are at 1080 high; scale by `height / 1080`. Durations follow the Duration table above.
+
+### Families
+
+| Family id | Seams | Sound accent (`music.md`) | Use it for |
+|---|---|---|---|
+| `hard-cut-beat` | Beat-locked hard cut, velocity-ramped match cut | Sub-drop or bass-hit on the downbeat cut | Footage-first sizzles, music clips, recaps. The client default |
+| `whip-pan` | Directional whip-pan / motion-blur bridge | Whoosh, peak just after the cut (+37 ms) | Topic change, location change, one accent |
+| `mask-wipe` | Diagonal, iris, shutter and split-frame mask wipes | Shutter snap or paper slide | Editorial, catalog, chapter breaks |
+| `type-mask-reveal` | Typography-masked reveal (the next shot shows through letters) | Short whoosh + soft blip as the word locks | Kinetic hooks, title → scene, OUT NOW |
+| `z-depth-punch` | Z-depth scale punch, camera push-through, fly-through | Airy riser into the punch, impact on arrival | Entering a product, a screen, a hero moment |
+| `optical-bridge` | Film-burn, halation bloom, shutter flash, glass refraction wipe | Shutter snap, soft tape-stop, or a warm swell | Warm / luxury / analog looks, one accent |
+| `kinetic-type-handoff` | Word-lock, letter-zoom, underline-sweep bridge | Click / detent as the word locks | Type-led explainers, stat callouts, Signal Shorts |
+| `morph-becomes` | One-shape morph ("becomes" boundary) | Soft pop-in thump | Launch accent only (rule 6) |
+| `light-seam` | `flash-through-white`, `light-leak`, `beat-freeze-cut` | Impact or a held breath, then the hit | One climax seam |
+
+### `hard-cut-beat`: beat-locked hard cuts and velocity-ramped match cuts
+
+- **Beat-locked hard cut.** Cut on `b(n)`. Give the incoming shot a 2–4 frame settle: scale 1.03 → 1.00, `power3.out`, so the cut has weight without a dissolve. On the downbeat of a new section, put a sub-drop or bass-hit on the cut (peak on the frame, `offset_ms` 0). Check with `beats.py lock`.
+- **Velocity-ramped match cut.** Both shots share a motion vector (a push-in, a pan, a hand move). Ramp the outgoing shot's speed up over its last 4–6 frames and the incoming shot's speed down over its first 4–6 frames, so the motion carries across the cut. Footage: `setpts` segments joined with `concat`, or speed ramps in the edit. GSAP: the shared move uses `power2.in` out and `power2.out` in, with the same direction and the same on-screen speed at the cut frame. Add directional blur only on the 2–3 fastest frames (whip motion-blur recipe in Polish).
+- **Match on shape or word.** Keep the subject in the same place and size across the cut (matched boundary). `text-match-cut` when the word itself is the join.
+
+### `whip-pan`: directional whip-pan and motion-blur bridges
+
+- 0.15–0.3 s at high energy, up to 0.4 s at medium. Outgoing shot translates 100–120% of the frame width in the whip direction with `power3.in`; incoming shot arrives from the opposite edge with `power3.out`. They overlap so no gap shows.
+- Motion blur on the fastest frames only (sub-frames = `ceil(px per frame / 4)`, capped at 24). Optional chromatic fringe of about 2 px on those frames, never on readable type.
+- Keep one whip direction through a run of similar shots. HyperFrames `whip-pan`; Remotion `blurSlide` or `linear-blur`, one per film.
+- Sound: whoosh with its peak just after the cut (+37 ms).
+
+### `mask-wipe`: geometric and split-frame mask wipes
+
+- **Diagonal wipe.** `clip-path: polygon()` on the incoming shot, edge angle 12–25° off vertical, travelling across in 8–14 frames, `power2.inOut`. Optional 2–4 px brand-accent edge line riding the wipe; no glow.
+- **Split-frame wipe.** Two or three vertical (or horizontal) panels of the incoming shot slide in on alternating directions, staggered 2–3 frames apart, and close into one frame. Good for catalog and multi-release beats. Keep the next focal point in the first panel to arrive.
+- **Iris.** Circle `clip-path: circle()` opening from the next focal point (not always the center), 10–16 frames. HyperFrames `sdf-iris`; Remotion `iris`.
+- **Shutter.** Horizontal or vertical blinds: 6–10 strips, each opening with `scaleY`/`scaleX` from its own center, 1-frame stagger, total 8–12 frames. Pairs with a shutter-snap sound.
+- **Typography-masked reveal (`type-mask-reveal`).** The next shot is clipped to a large word or letter (`background-clip: text` is not a mask; use an SVG `<mask>` or `mask-image` with the word as an opaque shape). The word scales up past the camera (letter-zoom) until the shot fills the frame. Keep the word readable for at least 6 frames before the zoom starts. Never blur the glyphs.
+
+### `z-depth-punch`: scale punches and camera push-throughs
+
+- **Scale punch.** The outgoing shot scales 1.00 → 1.25–1.6 over 5–8 frames with `power3.in` while the incoming shot starts at 0.80–0.90 and settles to 1.00 over 6–10 frames with `power3.out`. Cut at the fastest frame. A 2–3% overshoot is allowed on the incoming shot only when it is not display type or a logo.
+- **Push-through.** Push into a door in the frame (a screen, a window, a letter counter, a logo opening) until it fills the frame, then continue the same push into the next scene (door boundary; logo-as-portal and foreground fly-through in `motion-design.md`). Type the camera scales stays sharp.
+- **Rack-focus handoff.** Outgoing shot blurs 0 → 10–16 px over 6–8 frames as the incoming sharp shot takes over (rack focus recipe in Polish). Type stays on its own sharp layer.
+- Sound: airy riser into the punch, impact on arrival; or silence when the punch is a quiet continue.
+
+### `optical-bridge`: tactile optical seams (one accent per film)
+
+- **Film-burn.** Warm orange-red edge blooms from one corner across 6–10 frames, peaks on the cut, clears in 4–6 frames. Build with a radial gradient overlay in `screen` or `lighter` blend, opacity ≤ 0.6. Remotion `film-burn`. Not on body copy.
+- **Halation bloom.** Highlights bloom warm for 3–5 frames around the cut (practical-light bloom recipe in Polish, 0.3–0.4). Footage highlights only; never on type, logos or UI chrome.
+- **Shutter flash.** One bright frame, or a 2-frame exposure lift of at most +25%, on an impact beat. HyperFrames `flash-through-white`. Count it toward the ≤ 3 flashes/s rule.
+- **Glass refraction wipe.** A frosted-glass band (backdrop blur 8–14 px plus a slight displacement of 4–10 px) sweeps across the frame in 8–12 frames; the incoming shot is behind it. CSS `backdrop-filter` on a moving band, or a pre-blurred copy revealed by a mask. Keep it one band, not a full-frame blur.
+- Sound: shutter snap, soft tape-stop, or a warm swell.
+
+### `kinetic-type-handoff`: type carries the seam
+
+- **Word-lock.** A keyword from the outgoing beat stays on screen while the scene behind it cuts; the word then moves to its new position in the next layout (`power3.out`, 8–12 frames). Carried boundary.
+- **Letter-zoom.** Push into one letter's counter until it fills the frame; the next scene is inside it. Same build as the typography-masked reveal.
+- **Underline-sweep.** A brand-accent underline draws under the outgoing headline (4–6 frames), sweeps across the frame as a bar, and becomes the rule, baseline or divider of the next layout. Sound: click / detent as the underline lands.
+- Type rules still apply: `mask-reveal-up` default, no overshoot on display type, no blur on glyphs (`kinetic-type.md`).
+
+### Stale and overused defaults (do not repeat)
+
+These read as dated or templated in 2026, or have been used so often in our cuts that they feel repetitive. Use one only when the brief names it, and never as the repeated seam.
+
+| Avoid as a habit | Why | Use instead |
+|---|---|---|
+| Generic crossfade / dissolve on every seam | Soft, slow, reads as a slideshow | Hard cut on the beat; match cut when continuity holds |
+| Dip-to-black or fade-out-then-fade-in | Dips to empty; breaks momentum; black frames fail QA on studio deck / podcast work | One-move handoff; beat-locked hard cut |
+| The same slide-left (or push) on every beat | Predictable rhythm; the film feels templated | Rotate families across videos (`rotation_log.py`); vary direction and energy inside a film only at accents |
+| Star wipe, page curl, cube spin, 3D flip | Novelty transitions from older editors | Mask wipes, split-frame, iris, shutter |
+| Random glitch on every cut | Noisy, fights readability, dates quickly | Only when the brief asks for that tone, as one accent |
+| Zoom-blur spin / swirl vortex as a default | Dizzy, low craft | Z-depth punch with a clean settle |
+| Light leak on every seam | Becomes a filter, not an accent | One optical bridge per film |
+| Particle burst seam | Banned in `motion-design.md` | Kinetic type handoff or match cut |
+
+### Record the family
+
+Write the primary family id and any accent ids on the storyboard, then record them after the render: `python3 scripts/rotation_log.py record --video <slug> --transition <family>`. Before the next storyboard, `python3 scripts/rotation_log.py suggest` shows which families have gone unused or least recently used (see "Surface the Full Toolbox" in `SKILL.md`).

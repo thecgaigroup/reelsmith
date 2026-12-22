@@ -133,3 +133,56 @@ Check: every transient's sync point sits on `b(n) + offset_ms` (Sync taps). A hi
 - [whaleyxbt/claude-motion](https://github.com/whaleyxbt/claude-motion) — cue sheet on the picture's timeline, gain hierarchy, −14 LUFS, stdlib generators. Not installed.
 - [Sunwood-ai-labs/hyperframes-motion-reel-skill](https://github.com/Sunwood-ai-labs/hyperframes-motion-reel-skill) — `b(n)` beat grid, code-generated kick and impact on that same grid. Not installed. HyperFrames skills stay the HeyGen ones, and they stay on.
 - [Leonxlnx/earshot](https://github.com/Leonxlnx/earshot) (MIT) — launch-preset ideas only: `offset_ms` taps, `bed_db`, a role kit, and critique / sheet / timeline as measurements. [LexnLin, earshot v0.4](https://x.com/LexnLin/status/2113393065427620076). The sound bank, the skills, and the MCP are not installed. CPU listening stays local if anyone runs it later; this repo does not (`ROADMAP.md`).
+
+
+## Modern music style palette (v5.20.0)
+
+Added 2026-12-22 from Marc's direction: keep music modern and stop reusing the same bed. The order of preference, licenses and beat-grid rules above still apply. This palette widens the choice of **style**; the track still comes from a licensed source, the user's track, `beats.py synth`, or the optional procedural lane (`procedural-music.md`). Paid AI music stays quote-only.
+
+Pick the style for the story first, then check the rotation log: **do not reuse the same music style or the same track back-to-back, or within the last 3 videos of the same series** (`scripts/rotation_log.py check`).
+
+| Style id | BPM | Sonic character | Fits | Free / offline route |
+|---|---|---|---|---|
+| `warm-analog-synth-pulse` | 100–118 | Rounded analog bass pulse, soft detuned pads, gentle sidechain, warm tape tone | Brand stories, product explainers, premium tech | Procedural MIDI (saw/square bass + pad, light saturation); CC0 / Pixabay "synthwave" filtered for warmth; `beats.py synth --mood calm` base |
+| `uk-garage-2step` | 128–136 | Swung shuffled hats, syncopated kick, skippy 2-step snare, chopped vocal-less chords, sub bass | Fast social hooks, fashion / lifestyle recaps, launch teasers | Procedural drums with swing 58–64%; search CC0 / Pixabay "UK garage", "2-step"; check license per track |
+| `minimal-braun-electro-acoustic` | 84–104 | Dry clicks, muted mallets, soft felt piano, restrained analog blips, lots of space | Studio deck / catalog showcases, design-led brand pieces | Procedural (mallet + felt piano banks, click percussion); CC0 "minimal electronic" |
+| `crisp-lofi-house` | 118–124 | Dusty swung drums, warm filtered chords, soft sub, vinyl crackle kept low | Recaps, behind-the-scenes, casual brand content | Procedural with swing and low-pass chords; CC0 / Pixabay "lo-fi house" |
+| `modern-breakbeat` | 125–140 | Chopped break drums, punchy transients, tight bass, driving energy | Sports / event recaps, gaming clips, high-energy promos | Procedural breakbeat patterns; CC0 "breakbeat"; keep transients clean for beat cuts |
+| `tactile-ambient-tech` | 70–95 (or beatless) | Soft pulses, granular textures, airy pads, subtle mechanical detail | Testimonials, thoughtful explainers, premium reveals | Procedural pads + granular-style textures; `beats.py synth --mood calm`; CC0 "ambient technology" |
+| `orchestral-hybrid-tension` | 80–110 (half-time feel) | Low strings pulse, taiko / big toms, brass swells, ticking ostinato, risers | Awards, countdowns, trailers, stakes-raising openers | Procedural orchestra banks (music-skill optional orchestra tier, only if the user agreed to the download); CC0 "cinematic hybrid" |
+| `modern-indie-electronic` | 108–124 | Bright plucked synths, live-feeling drums, warm bass, optimistic hooks | Launches, feature promos, upbeat brand content | Procedural plucks + acoustic-style drums; Incompetech / Pixabay "indie electronic" with credit |
+| `punchy-sub-bass-minimal` | 120–130 | Sparse drums, deep clean sub, short stab accents, negative space for hits | Kinetic type pieces, stat callouts, logo reveals | Procedural (kick + sub + sparse stabs); `beats.py synth --mood dark` base |
+| `percussive-editorial-jazz-hop` | 82–96 | Brushed or swung drums, upright or electric bass, jazzy keys, vinyl warmth | Editorial explainers, interviews, podcast highlights, blog promos | Procedural swing + jazz voicings; CC0 / Incompetech "jazz hop", "lo-fi jazz" with credit |
+| `afro-house-groove` | 118–124 | Layered hand percussion, rolling toms, warm log-drum-style bass, bright stabs | Event recaps, community stories, summer / travel energy | Procedural percussion layers; CC0 / Pixabay "afro house" |
+| `drum-and-bass-liquid` | 170–176 | Fast breaks, smooth reese or sub bass, lush chords | Speed-cut teasers, gaming, high-energy montages | Procedural fast breaks; CC0 "liquid drum and bass" |
+| `neo-soul-keys` | 70–90 | Warm Rhodes, laid-back pocket drums, round bass, soft vocal-less texture | Testimonials, founder stories, human moments | Procedural Rhodes + pocket drums; Incompetech / CC0 "neo soul" |
+
+Guidance:
+- **Tempo to cut pace.** Match BPM to the pace table in `motion-design.md`: fast styles for sizzle / teaser cut rates, slower styles for explainers and testimonials.
+- **Series variety.** A series keeps its brand but rotates styles; if the brand mandates one sonic identity, vary the arrangement, tempo band, instrumentation and track within that identity, and log the track name so the same file is not reused.
+- **Beat grid.** Run `beats.py grid` on every new track; swung styles (garage, lo-fi, jazz-hop) still cut on the detected beats, not on a fixed grid guess.
+- **Licenses.** Every stock or CC track goes in `credits.json` with its license; never rip from streaming services or social platforms.
+
+## SFX and micro-foley palette (v5.20.0)
+
+Transitions and hits feel physically locked when each seam has a matching sound. The launch role bank, sync taps and bed-relative levels above still apply. This palette adds modern seam sounds and names the bundled CC0 files where one fits (`assets/sfx/`, CC0-1.0, see `assets/sfx/LICENSES.md`). Anything not bundled is synthesized with Python stdlib or ffmpeg (Hits without a new package). No new audio library.
+
+| SFX id | Sound | Pairs with (`transitions.md`) | Sync | Bundled / build |
+|---|---|---|---|---|
+| `sub-drop` | Low sine falling 70 → 30 Hz over 300–600 ms with a soft tail | Beat-locked hard cut into a new section, drop | Peak on the cut frame | Synthesize: pitch-swept sine + gentle low-pass |
+| `bass-hit` | Short low impact with a tight transient | Scale punch arrival, logo slam, hook hit | Peak on the frame (`offset_ms` 0) | `assets/sfx/cgai_impact_v1.wav` |
+| `airy-riser` | Breathy filtered-noise rise, 0.8–1.5 s | Build into a push-through, spectacle or reveal | Peak just after the cut (+42 ms) | `assets/sfx/cgai_riser_v1.wav` |
+| `whoosh` | Swept noise pass | Whip-pan, slide, mask wipe | Peak just after the cut (+37 ms) | `assets/sfx/cgai_whoosh_v1.wav` |
+| `mechanical-click` | Dry short click | Chip, badge, word-lock | Attack leads (−11 to −60 ms) | `assets/sfx/cgai_click_v1.wav` |
+| `detent` | Two-stage click, like a dial or latch | Underline-sweep landing, toggle, carousel step | Attack leads (−40 ms) | `assets/sfx/cgai_latch_v1.wav` |
+| `shutter-snap` | Crisp camera shutter, 40–80 ms | Shutter wipe, iris, shutter flash | Attack on the cut | Synthesize: two short noise clicks 30–45 ms apart, high-passed |
+| `paper-slide` | Soft paper or card slide, 120–250 ms | Split-frame, card stack, sleeve cycler | Peak just after the cut | Synthesize: band-passed noise with a slow swell |
+| `tape-stop` | Short downward pitch bend, 150–300 ms | Optical bridge, beat-freeze-cut | Starts on the cut | Synthesize: bed slice with falling resample rate, or a falling sine + noise |
+| `glass-tick` | Light high tick with a short ring | Glass refraction wipe, frosted plate arrival | Attack on the frame | Synthesize: high sine ping 3–5 kHz, 30–60 ms decay |
+| `reverse-swell` | Reversed cymbal or noise swell | Build into the spectacle | Peak just after the cut (+42 ms) | Reverse a noise tail or cymbal-like noise burst |
+
+Rules:
+- **One sound family per transition family** in a film, so the ear learns the seam. Accents may use a different sound.
+- **Density stays as above:** one impact and one riser per film; UI detail stays under the impact; idle stays quiet.
+- **Levels:** bed-relative on music-led cuts (3–10 dB over the prior-second bed median for accents), ducked under narration otherwise.
+- **Record it.** Log the SFX layer with the render: `python3 scripts/rotation_log.py record --video <slug> --sfx <layer>`.

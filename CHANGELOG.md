@@ -5,6 +5,21 @@ All notable changes to Reelsmith will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [5.20.0] - 2026-12-22
+
+### Added
+
+- **Modern transition catalog** (`references/transitions.md`): nine transition families with HyperFrames / GSAP / CSS / SVG / `ffmpeg` recipes — beat-locked hard cuts and velocity-ramped match cuts with sub-drop / bass-hit accents, directional whip-pan / motion-blur bridges, geometric and split-frame mask wipes (diagonal, iris, shutter, typography-masked reveals), Z-depth scale punches and camera push-throughs, tactile optical bridges (film-burn, halation bloom, shutter flash, glass refraction wipe), and kinetic typography handoffs (word-lock, letter-zoom, underline-sweep). Adds a table of stale / overused defaults to avoid (generic crossfades, dip-to-black, the same slide on every beat, star wipe, page curl, cube spin, random glitch, zoom-blur spin, light leak on every seam, particle bursts).
+- **Modern Effects Library** (`references/motion-design.md`): seven effect kits — organic 35 mm grain and highlight halation, micro chromatic aberration on bass transients / hook impacts only, frosted glass refraction plates and directional light sweeps, depth-of-field / rack focus and shadow-lift layering, print / editorial halftone and kinetic grid-warp, analog oscilloscope / VU / spectrum accents, and clean kinetic — each tied to the Composition & Visual Focus bar (tight framing, no dead space, one focal point per beat, no clutter).
+- **Modern music style palette** (`references/music.md`): 13 contemporary styles with BPM ranges, sonic character, fit and free offline / procedural / CC0 routes; and a modern **SFX & micro-foley palette** (sub-drop, bass hit, airy riser, whoosh, mechanical click, detent, shutter snap, paper slide, tape-stop, glass tick, reverse swell) mapped to transition families and the bundled CC0 `assets/sfx/` files. `references/procedural-music.md` gains matching style briefs for procedural beds.
+- **Anti-repetition rotation system**: mandatory rule in `SKILL.md` — never reuse the same music style or track, primary transition family, or visual effect kit in back-to-back videos, or within the last 3 videos of the same series. New **Freshness & Variety gate** in `references/brand-qa.md`. New zero-dependency `scripts/rotation_log.py` CLI (`suggest`, `check`, `record`, `catalog`, `history`) and log spec `references/rotation-log.md`; the log lives at `/workspace/reelsmith-rotation-log.json`, outside the repo.
+- **Surface the Full Toolbox pre-flight** (`SKILL.md` step 3a): every new video starts by running `python3 scripts/rotation_log.py suggest`, the Creative Palette Surfacer, which lists the full built-in toolbox (music styles, transition families, effect kits, layout / motion archetypes, SFX layers, palettes) with never-used and least-recently-used items first and proposes a fresh recipe. `python3 scripts/capabilities_menu.py --palette` runs the same surfacer; the default menu output is unchanged.
+
+### Notes
+
+- Documentation and one new offline helper script. No dependency, engine pin or render changes. All v5.19.0 rules and files are preserved.
+- Tool freshness audit (read-only, 2026-12-22): HyperFrames is pinned at 0.9.7 while npm latest is 0.10.60; GSAP 3.15.0 bundled vs 3.15.1; librosa 1.0.1 vs 1.1.0; yt-dlp 2026.10.26 vs 2026.12.12. Pins are left unchanged pending a tested upgrade.
+
 ## [5.19.0] - 2026-12-21
 
 ### Added
