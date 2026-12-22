@@ -436,3 +436,75 @@ Principles rewritten here. Nothing from these repos is installed.
 - [echris6/motion-video-kit](https://github.com/echris6/motion-video-kit) (MIT, Copyright (c) 2026 echris6) — six motion-grammar rules and the mechanism catalog above. Timing numbers in that file that repeat this page were left out. `business-offers.md`, sample commercials, and their scripts were not folded.
 - [Asteri — six-knob kinetic type](https://x.com/Asteri_eth/status/2115126932291436649) — one title-card config (split, stagger, mask, tracking, weight, overshoot). House defaults and the font-load, `autoSplit: false`, and `seek(frame / fps)` rules are in `kinetic-type.md`. [awesome-ai-motion](https://github.com/gongnyang/awesome-ai-motion) is not installed.
 - [nexu-io/openmotion](https://github.com/nexu-io/openmotion) (Apache-2.0) — the look file above. Its Studio, MCP server, model gateway, catalog of brand-film breakdowns, and 152 brand design systems are not installed or copied.
+
+
+## Modern Effects Library (v5.20.0)
+
+Added 2026-12-22 from Marc's direction: keep effects modern, and stop reusing the same kit. These are tactile, high-craft finishes built with CSS, SVG, Canvas, GSAP on the paused timeline, or one `ffmpeg` pass. No new package. The bans above still stand: no glow, bloom or gradient fills on UI chrome, no generic particle bursts, no blurry scaled text, no corner labels or frame borders the brief did not ask for.
+
+**Kit rule.** An **effect kit** is one finish language for a film: pick **one primary kit** and at most **one accent effect** from another kit. Record the kit id in the rotation log. Rotate kits across videos (Freshness & Variety gate, `brand-qa.md`).
+
+**Every effect serves the Composition & Visual Focus bar:**
+- **Tighter framing, no dead space:** an effect fills or textures existing space; it never becomes a reason to leave empty area, and it never pushes the focal element smaller.
+- **One focal point per beat:** an effect points at the focal element (focus, light, emphasis) and stays off everything else.
+- **Cut distractions:** low amounts, short durations, one seeded source of randomness, deterministic per frame. If an effect competes with the message, remove it.
+- **Keep the craft:** tactile motion, kinetic type and beat-locked energy stay; effects ride on top of them, never instead of them.
+
+Pixel sizes are at 1080 high; scale by `height / 1080`.
+
+| Kit id | Effects | Best for |
+|---|---|---|
+| `film-tactile` | Organic 35 mm grain, subtle highlight halation, light gate weave | Footage recaps, warm / analog looks, music clips |
+| `transient-rgb` | Micro chromatic aberration / RGB split on bass transients or hook impacts | High-energy launches, music drops, hook hits |
+| `glass-light` | Frosted glassmorphic refraction plates, directional light sweeps | Product / UI films, premium tech, catalog cards |
+| `depth-focus` | Dynamic depth-of-field, background rack focus, shadow-lift layering | Explainers, testimonials, hero product moments |
+| `print-editorial` | Halftone print texture, kinetic grid-warp, editorial rules and registration marks only when the brief asks | Editorial, blog / Signal promos, poster-style beats |
+| `analog-meters` | Oscilloscope trace, VU / peak-hold meters, spectrum bars that follow the audio | Music / studio deck showcases, podcast highlights |
+| `clean-kinetic` | No finish layer: pure kinetic type, hard cuts, beat-locked motion | Type-led pieces where texture would compete |
+
+### `film-tactile`: organic 35 mm grain and highlight halation
+
+- **Grain.** `noise=alls=4:allf=t:all_seed=7` at export (lower than the 6 in the Polish table, because it sits under the whole film), or a tiled noise overlay at opacity 0.04–0.07 in `overlay` blend, its position stepped per frame from one seed. Keep it out of flat brand color fields if it shifts the brand color; check export size before and after.
+- **Halation.** Warm red-orange bloom around real highlights only: `split[b][h];[h]lutyuv=y='if(gte(val,200),val,16)',colorchannelmixer=rr=1:gg=0.55:bb=0.35,gblur=sigma=12[g];[b][g]blend=all_mode=screen:all_opacity=0.25`. Footage lamps, screens, sun. Never on type, logos or UI chrome.
+- **Gate weave.** Optional sub-pixel drift of the footage plate: x/y offsets of at most 1 px from a slow seeded noise, footage layer only. Type and logos stay locked.
+- **Focus bar:** texture, not content. It must not add a visible element.
+
+### `transient-rgb`: micro chromatic aberration on transients
+
+- Trigger **only** on a bass transient, a drop, or the hook impact. Never constant, never on every beat.
+- Amount: 2–3 px horizontal RGB split at 1080 high (about 0.15% of width), ramped in over 1 frame and out over 3–4 frames. `rgbashift=rh=-3:bh=3` on those frames, or red/blue copies of the plate offset in opposite directions.
+- Find transients from the beat grid (`downbeats`) or from onset peaks; write each trigger on the cue sheet.
+- Never on readable type or captions; apply to the plate behind them. Count any brightness change toward ≤ 3 flashes/s (an RGB split is not a flash).
+- **Focus bar:** one hit on the one focal moment. More than 3–4 triggers in a 30 s film is clutter.
+
+### `glass-light`: frosted glass plates and directional light sweeps
+
+- **Frosted plate.** A card or lower-third plate with `backdrop-filter: blur(12–20px) saturate(1.1)`, fill white or brand tint at 8–14% opacity, 1 px inner stroke at 18–25% white, soft shadow `0 12px 40px rgba(0,0,0,0.25)`. Use it to hold type over busy footage so the type stays the focal point. One plate per frame.
+- **Refraction edge.** Optional 1–2 px brighter top edge on the plate to suggest thickness. No colored glow.
+- **Directional light sweep.** A soft diagonal highlight band (gradient white 0 → 18% → 0, width 12–20% of the plate, angle 15–25°) travels across a plate, logo or product once in 12–20 frames, `power2.inOut`. On metal, glass or a logo lockup; not on body copy. Once per beat at most.
+- **Focus bar:** the plate simplifies the background behind the message; if the plate itself draws the eye first, lower its opacity or remove it.
+
+### `depth-focus`: depth-of-field, rack focus and shadow-lift
+
+- **Rack focus.** Background plate blurs 0 → 10–16 px over 12–18 frames while the foreground subject clears (Polish recipe). Type sits on its own sharp layer.
+- **Background defocus for hierarchy.** Keep the background plate at 4–8 px blur and 85–92% brightness behind a sharp subject, so the eye lands on the subject immediately.
+- **Shadow-lift layering.** Lift a foreground card off its background with a layered shadow (`0 2px 4px rgba(0,0,0,.18), 0 16px 48px rgba(0,0,0,.28)`) and a 1–2% scale difference; parallax between layers at most 2–4% of frame width during a move.
+- **Focus bar:** depth separates the one focal point from the rest. Do not blur anything the viewer needs to read.
+
+### `print-editorial`: halftone, grid-warp and print texture
+
+- **Halftone.** Dot screen on a background plate or a photo: SVG `<pattern>` of circles whose radius follows local luminance, dot pitch 6–10 px, one ink color (brand accent or black). Or `ffmpeg` approximation: `format=gray,geq` threshold patterns. Keep it behind or inside the image, never over type.
+- **Kinetic grid-warp.** A background grid (lines at 6–10% opacity) bends toward or away from the focal point on a beat: displacement up to 8–16 px, `power2.out`, settling in 8–12 frames. Canvas or SVG paths computed from `t`. Background only.
+- **Print misregistration.** Optional 1–2 px offset of a second ink layer on a poster-style beat, static or settling in 4 frames.
+- **Focus bar:** print texture gives a bold editorial frame; keep the grid faint and the halftone inside imagery so the headline stays the first read.
+
+### `analog-meters`: oscilloscope, VU and spectrum accents
+
+- **Oscilloscope trace.** Canvas line of the audio waveform for the current frame (from precomputed per-frame samples, so seeking is deterministic), 2–3 px stroke in the brand accent, one trace. Place it as part of the deck, not as a floating decoration.
+- **VU / peak-hold meters.** Needle or LED meters driven by precomputed RMS / peak per frame, with peak-hold caps that decay; the studio deck standard (`studio-deck-and-wrapped.md`) is the reference build: 36-band log FFT with decaying peak-hold LED caps and dual stereo analog VU meters.
+- **Spectrum bars.** Log-spaced bands, rounded caps, one color plus a peak tint; bars sit in a designed panel.
+- **Focus bar:** meters are the tactile craft of a music showcase, but they are secondary to the track art, title or lyric. Keep them in one zone; never scatter readouts around the frame.
+
+### Record the kit
+
+Write the kit id on the storyboard and record it after the render: `python3 scripts/rotation_log.py record --video <slug> --effect <kit>`. `python3 scripts/rotation_log.py suggest` lists unused and least-recently-used kits before the next storyboard.

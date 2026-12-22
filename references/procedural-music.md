@@ -183,3 +183,34 @@ Log the bed in `credits.json` as a procedural / music-skill composition (tool + 
 `scripts/procedural_music.py` — detect install, emit brief + duck plan, dry-run only by default for mix handoff. It never runs `fetch_soundbanks.py`, never passes `--yes` to plugin installs, and never shells out to untrusted plugin code.
 
 Offline tests: `scripts/test_procedural_music.py` (no network, no soundbank download).
+
+
+## Modern style briefs for procedural beds (v5.20.0)
+
+When this optional lane is named, pick the style from the Modern music style palette in `music.md` and check the rotation log first (`python3 scripts/rotation_log.py suggest`) so the procedural bed does not repeat the last videos' style. Pass the style id or name with `--style`. Starting points for the brief (tempo, groove and instrumentation are composition notes, not CLI flags):
+
+| Style id | Tempo | Groove / drums | Harmony / bass | Texture |
+|---|---|---|---|---|
+| `warm-analog-synth-pulse` | 100–118 | Four-on-floor kick, soft off-beat hats | Eighth-note analog bass pulse, detuned pad chords | Light saturation, gentle sidechain |
+| `uk-garage-2step` | 128–136 | Swung hats (58–64% swing), syncopated kick, snare on 2 and the "and" of 3 | Short chord stabs, round sub | Skippy, tight |
+| `minimal-braun-electro-acoustic` | 84–104 | Dry clicks, rim, muted shaker | Felt piano or mallets, sparse bass | Dry, designed, spacious |
+| `crisp-lofi-house` | 118–124 | Swung house drums, dusty hats | Filtered seventh chords, soft sub | Low crackle kept quiet |
+| `modern-breakbeat` | 125–140 | Chopped break pattern | Tight bass, short stabs | Punchy transients |
+| `tactile-ambient-tech` | 70–95 | Soft pulse or none | Slow pad movement | Granular-style air, mechanical detail |
+| `orchestral-hybrid-tension` | 80–110 | Taiko / toms, ticking ostinato | Low string pulse, brass swells | Risers into hit points |
+| `modern-indie-electronic` | 108–124 | Live-feeling kit | Bright plucks, warm bass | Optimistic |
+| `punchy-sub-bass-minimal` | 120–130 | Sparse kick and clap | Deep sub, short stabs | Negative space for hits |
+| `percussive-editorial-jazz-hop` | 82–96 | Brushed / swung drums | Jazz keys, upright-style bass | Warm, editorial |
+| `afro-house-groove` | 118–124 | Layered hand percussion, rolling toms | Warm rounded bass, bright stabs | Organic |
+| `drum-and-bass-liquid` | 170–176 | Fast breaks | Smooth sub, lush chords | Fast, fluid |
+| `neo-soul-keys` | 70–90 | Laid-back pocket drums | Warm Rhodes, round bass | Human, soft |
+
+Example:
+
+```bash
+python3 scripts/procedural_music.py brief \
+  --duration 30 --bpm 132 --mood bright --style "uk-garage-2step" \
+  --title "Teaser bed" --out OUT/procedural_bed/ --dry-run
+```
+
+Rotation still applies: do not reuse the same style back-to-back or within the last 3 videos of a series. Record the rendered bed with `rotation_log.py record --music <style> --track <project-or-file>`. Optional banks (orchestra, world) are downloaded only if the user agreed to the size; Reelsmith never auto-installs them.
