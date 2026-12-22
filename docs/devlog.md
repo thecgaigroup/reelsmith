@@ -1,5 +1,15 @@
 # Development Log
 
+## 2026-12-21 — README Reelsmith brand wordmark
+
+**What changed**: Copied official Reelsmith On-Dark / On-Light wordmarks (SVG + PNG) verbatim from the CGAI brand kit into `docs/brand/`. README header now uses a `<picture>` element with `prefers-color-scheme` so GitHub shows the correct wordmark in dark/light mode. Brightline sample assets under `brand/logo.svg` and `brand/mark.svg` were not modified. No `skills/reelsmith/` path in this repo. Tracking: thecgaigroup/reelsmith#82.
+
+**State**: Implementation on feature branch; PR for review (do not merge). Local CI-equivalent checks green (compileall, JSON lint, brand validate, openmotion preflight, pytest 373 passed / 1 skipped).
+
+**Where we left off**: Await CI green + review. Issue STATUS / Herdr comments may need manual post (API comment permission denied for this agent).
+
+**Open**: None for this change.
+
 ## 2026-12-21 — PR #81 review fixes (Infinity JSON + span-local expect-changed)
 
 **What changed**: Addressed independent review REVISE on #81: (1) map non-finite PSNR (`inf`/`NaN`) to `null` via `finite_or_none`, serialize CLI JSON with `allow_nan=False`; (2) `--expect-changed` now scores min SSIM over frames in `[start, end)` (no more false pass from global worst outside the span); (3) removed unused `kinetic_beat.py --strict`. Regression tests for both blockers.
