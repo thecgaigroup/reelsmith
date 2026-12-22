@@ -136,6 +136,14 @@ Load in this order, and do not skip ahead to a render:
 9. `brand-qa.md` before a draft leaves. `review.py audit` on the comp before the first draft render (no FAIL). BRIEF frames, fresh reviewer, item-by-item on a later pass, scores to 8+. The SageCut ladder in that file stays off. Do not require `SAGE_API_KEY`.
 Stay on this lane until the user explicitly pivots. No Flashtalk or interview TEMP mid-job.
 
+## Short-form and social (every Reel, Short, TikTok, X video or vertical social clip)
+Read **references/short-form-playbook.md** alongside the routed lane (viral-teaser, clipping, templates, client sizzle).
+- **Storytelling first:** every piece has a clear beginning, middle and end. Pick one of the six arcs (contrarian claim → proof, gap between two numbers, deadline / countdown, moment → world, before → after, year in motion).
+- **Storytelling gate (mandatory before locking any cut):** answer in one line each: (1) What compels the viewer to stay? (2) How does the brand or creator show up? (3) What are we selling or proving? (4) What is the single walk-away message?
+- **Timing:** hook readable on frame 0 and finished by 3 s; something pays off between 5 and 10 s; 20–30 s sweet spot; story reads muted.
+- **Platform rules:** apply the Instagram (sends, Trial Reels, originality), YouTube Shorts (viewed vs swiped away, Related video), TikTok (sound-on, search keywords) and X (quotes, replies, DM shares, burned-in captions, never open on a logo) rules in that file.
+- **Quality over volume:** 2 truly excellent videos a week beat 5 mediocre ones. Run the pre-publish checklist in that file, and test story and compulsion in review, not just visual polish.
+
 ## Workflow (templates)
 1. **Script:** write 2–3 options (hook in 3 s, one idea per scene, CTA last) at about 2.5 words/s; lint them.
 2. **Plan:** `reelsmith.py sample TEMPLATE > content.json`, fill it, then

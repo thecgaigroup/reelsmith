@@ -84,6 +84,8 @@ Source: [HyperFrames storyboards](https://hyperframes.heygen.com/prompting/story
 - **Spectacle** — one beat, named, or it gets dropped (`motion-design.md`). Write it as four moments: what is visible first, which relationship changes, the frame where it reads clearest, and how it settles or exits. "It flips open" is not enough; name the hinge and the exit side.
 - **Standing negatives** — the ban list in `motion-design.md`, plus no invented UI, no Flashtalk drift, no `HYPERFRAMES_SKIP_SKILLS`.
 
+**Short-form / social boards:** also record one of the six storytelling arcs and the four storytelling-gate answers (what compels the viewer to stay; how the brand or creator shows up; what we are selling or proving; the single walk-away message). See `short-form-playbook.md`.
+
 Each shot still names picture, words, and kinetic recipe. Also name, in one line each when they are not obvious: **type** (hook, proof, cta), **persuasion** (before/after, enumeration, callback), **beat** (recognition, punch, resolve), **focal** (the one thing the eye hits).
 
 The open board is `examples/storyboard/` (fictional Harbor Atelier, all four statuses, a named spectacle, no client media).

@@ -5,6 +5,17 @@ All notable changes to Reelsmith will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [5.18.0] - 2026-12-21
+
+### Added
+
+- **Short-form platform playbook** (`references/short-form-playbook.md`): storytelling-first guidance for Reels, Shorts, TikTok and X videos — four storytelling questions before writing; six beginning-middle-end arcs (contrarian claim → proof, gap between two numbers, deadline / countdown, moment → world, before → after, year in motion); universal timing (hook by 3 s, payoff between 5 and 10 s, 20–30 s sweet spot, sound-off legibility on frame 0); platform rules for Instagram Reels (sends, Trial Reels, originality), YouTube Shorts (viewed vs swiped away, engaged views, Related video), TikTok (sound-on, search keywords, music discovery, 5–10 words/s text) and X (quotes, replies, DM shares, burned-in captions, never open on a logo); and a pre-publish storytelling and quality-over-volume checklist (2 truly excellent videos a week beat 5 mediocre ones). Public sources cited.
+- **Routing and gates** — SKILL.md gains a "Short-form and social" section pointing to the playbook and the mandatory four-question storytelling gate; `references/storyboard.md` Direction block and `references/brand-qa.md` cross-link the gate so short-form cuts are tested for story and compulsion, not just visual polish.
+
+### Notes
+
+- Documentation only. No script, dependency or render changes.
+
 ## [5.17.0] - 2026-12-21
 
 ### Added

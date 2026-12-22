@@ -1,5 +1,15 @@
 # Development Log
 
+## 2026-12-21 — Short-form platform playbook (v5.18.0)
+
+**What changed**: Added `references/short-form-playbook.md` (six beginning-middle-end storytelling arcs, universal and platform-specific retention/hook rules for Instagram Reels, YouTube Shorts, TikTok and X, and the pre-publish storytelling + quality-over-volume checklist with the four-question storytelling gate). Routed from SKILL.md; cross-linked from `references/storyboard.md` and `references/brand-qa.md`; VERSION/CHANGELOG/README bumped to 5.18.0.
+
+**State**: Staged on branch `reelsmith-v5.18.0-short-form-playbook`; not pushed. PR for review (do not merge).
+
+**Where we left off**: Await review, skill sync, and PR.
+
+**Open**: None for this change.
+
 ## 2026-12-21 — README Reelsmith brand wordmark
 
 **What changed**: Copied official Reelsmith On-Dark / On-Light wordmarks (SVG + PNG) verbatim from the CGAI brand kit into `docs/brand/`. README header now uses a `<picture>` element with `prefers-color-scheme` so GitHub shows the correct wordmark in dark/light mode. Brightline sample assets under `brand/logo.svg` and `brand/mark.svg` were not modified. No `skills/reelsmith/` path in this repo. Tracking: thecgaigroup/reelsmith#82.
