@@ -53,6 +53,23 @@ Test story and compulsion, not just visual polish. Before locking any short-form
 
 A weak or missing answer fails the gate even when every visual score is 8+. Also confirm: hook readable on frame 0 and finished by 3 s, a payoff between 5 and 10 s, a clear beginning, middle and end, and the pre-publish checklist in `short-form-playbook.md`. Quality over volume: 2 truly excellent videos a week beat 5 mediocre ones.
 
+## Studio deck, podcast highlight and Wrapped gates
+
+For music / catalog showcases, podcast or interview highlights and year-in-review reels (`studio-deck-and-wrapped.md`), the fresh reviewer also checks:
+- **No static podcast clips** — fail a static-image loop, stock-video wallpaper, fragmented filler captions out of context, or one template repeated across a series.
+- **Zero black frames** — frame 0 is a lit, moving picture (mean luma YAVG > 20), with no fade-in opener and no black frame anywhere in the cut.
+- **Frame-0 hook** — already in motion, legible sound-off at phone width; key elements inside `x ∈ [84, 956]`, `y ∈ [188, 1535]` on 1080×1920.
+- **Verbatim brand end card** — the exact official SVG / PNG mark, never redrawn or approximated, and no legacy sub-brand marks mixed in. Studio deck end card holds 3.0 s.
+- **Studio deck instruments** — when the deck is used, the 36-band spectrum, peak-hold caps and VU meters visibly follow the audio, and cuts land on beats.
+- **Broadcast audio** — −14.0 LUFS ± 0.5 LU, true peak ≤ −1.5 dBTP.
+
+## Composition & Visual Focus gate (Red Chair QA rubric, every cut)
+
+Run on the fresh-reviewer stills (`contact.jpg`, `phone.jpg`, `phone_mute.jpg`) alongside the storytelling gate. Fail any frame with dead vertical voids, competing focal points, or distracting secondary chrome, even when every technical and brand check passes:
+- **Dead space** — fail empty vertical voids or awkward gaps between elements; framing should be tight and bold and the canvas filled intentionally, especially on 9:16.
+- **Focus** — fail a frame with more than one focal point or more than one message, or where the hierarchy does not show immediately where to look.
+- **Distracted** — fail competing micro-elements, noisy secondary chrome, or busy background clutter that pulls attention from the story. Passing this item never means flattening the piece: keep the tactile, high-craft motion, kinetic typography, and beat-locked energy (`motion-design.md`, Composition & Visual Focus).
+
 ## Commands
 ```bash
 # HyperFrames

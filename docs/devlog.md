@@ -1,5 +1,17 @@
 # Development Log
 
+## 2026-12-21 — Studio deck, podcast highlight and Wrapped craft standards (v5.19.0)
+
+**What changed**: Added `references/studio-deck-and-wrapped.md` covering (1) full-stack orchestration across HyperFrames, Remotion, OpenMotion, KREW Studio, procedural / FFT-reactive audio, kinetic typography, Red Chair QA and quoted AI generation; (2) the tactile Braun-inspired studio deck standard for music and catalog showcases, with its year-in-review extension; (3) podcast highlight and Wrapped craft standards (anti-static ban, frame-0 hook, bespoke metaphors, verbatim end cards, broadcast audio). SKILL.md gained full-stack framing and a routing section; `references/templates.md` and `references/brand-qa.md` gained cross-links and gates; VERSION/CHANGELOG/README bumped to 5.19.0. Staged on top of v5.18.0.
+
+- **Composition & Visual Focus standard**: reduce dead space, sharpen focus to one focal point and one message per beat, and cut distractions while keeping the cool factor; added to `SKILL.md`, `references/motion-design.md` (dedicated section) and `references/brand-qa.md` (Red Chair QA gate).
+
+**State**: Staged on branch `reelsmith-v5.19.0-craft-standards`; not pushed. PR for review (do not merge).
+
+**Where we left off**: Await review, skill sync, and PR.
+
+**Open**: None for this change.
+
 ## 2026-12-21 — Short-form platform playbook (v5.18.0)
 
 **What changed**: Added `references/short-form-playbook.md` (six beginning-middle-end storytelling arcs, universal and platform-specific retention/hook rules for Instagram Reels, YouTube Shorts, TikTok and X, and the pre-publish storytelling + quality-over-volume checklist with the four-question storytelling gate). Routed from SKILL.md; cross-linked from `references/storyboard.md` and `references/brand-qa.md`; VERSION/CHANGELOG/README bumped to 5.18.0.

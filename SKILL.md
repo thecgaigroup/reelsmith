@@ -26,6 +26,11 @@ Everything works free and offline; optional keys add features. Paths below (`scr
 **Craft bar:** client and awards work must feel like a production-house cut — real selects, speech- or beat-locked
 kinetic type, correct logos — not grey placeholders or a talk-head TEMP diverted from the brief.
 
+**Full-stack orchestration:** Reelsmith composes the skills, engines and tools available for the job — HyperFrames,
+Remotion, OpenMotion, KREW Studio, procedural and FFT-reactive audio, kinetic typography, Red Chair QA, and quoted AI
+image/video generation (quote and explicit yes first) — choosing and combining the right tool per beat rather than forcing
+one narrow engine (`references/studio-deck-and-wrapped.md`, section 1).
+
 ## What Reelsmith can make
 
 - **Product launches and feature promos**: Music-driven announcement videos with kinetic type and brand animations (see `examples/previews/product-launch-9x16.gif`)
@@ -138,11 +143,20 @@ Stay on this lane until the user explicitly pivots. No Flashtalk or interview TE
 
 ## Short-form and social (every Reel, Short, TikTok, X video or vertical social clip)
 Read **references/short-form-playbook.md** alongside the routed lane (viral-teaser, clipping, templates, client sizzle).
+Podcast highlights and Wrapped reels also follow **references/studio-deck-and-wrapped.md** (no static-image clips, frame-0 hook, bespoke metaphors, verbatim end cards).
+
 - **Storytelling first:** every piece has a clear beginning, middle and end. Pick one of the six arcs (contrarian claim → proof, gap between two numbers, deadline / countdown, moment → world, before → after, year in motion).
 - **Storytelling gate (mandatory before locking any cut):** answer in one line each: (1) What compels the viewer to stay? (2) How does the brand or creator show up? (3) What are we selling or proving? (4) What is the single walk-away message?
 - **Timing:** hook readable on frame 0 and finished by 3 s; something pays off between 5 and 10 s; 20–30 s sweet spot; story reads muted.
 - **Platform rules:** apply the Instagram (sends, Trial Reels, originality), YouTube Shorts (viewed vs swiped away, Related video), TikTok (sound-on, search keywords) and X (quotes, replies, DM shares, burned-in captions, never open on a logo) rules in that file.
 - **Quality over volume:** 2 truly excellent videos a week beat 5 mediocre ones. Run the pre-publish checklist in that file, and test story and compulsion in review, not just visual polish.
+- **Composition & Visual Focus (every cut, alongside the storytelling gate):** reduce dead space with tighter, bolder framing that fills the canvas intentionally (no empty vertical voids or awkward gaps between elements, especially on 9:16); sharpen focus to one clear focal point and one clear message per beat, with hierarchy that shows the eye where to look immediately; cut distractions (competing micro-elements, noisy secondary chrome, busy background clutter) while keeping the tactile, high-craft motion, kinetic typography and beat-locked energy (`references/motion-design.md`, `references/brand-qa.md`).
+
+## Studio deck, podcast highlights and Wrapped reels
+Read **references/studio-deck-and-wrapped.md** for these jobs:
+- **Music / label / catalog showcase (studio deck):** beat-locked 5-act Braun-inspired turntable deck, HyperFrames + Canvas, $0. See section 2, plus music.md, kinetic-type.md, loudness-accessibility.md, brand-qa.md.
+- **Podcast / interview highlight reel (designed, not a static clip):** bespoke visual metaphor per episode, frame-0 hook, word-synced kinetic highlights. See section 3, plus clipping-social-campaigns.md (selection), captions.md, short-form-playbook.md, brand-qa.md.
+- **Year-in-review / "Wrapped" reel** (show, label or studio): studio-deck extension or blueprint / command grid, verified stats. See sections 2.4 and 3, plus short-form-playbook.md (year-in-motion arc), brand-qa.md.
 
 ## Workflow (templates)
 1. **Script:** write 2–3 options (hook in 3 s, one idea per scene, CTA last) at about 2.5 words/s; lint them.
