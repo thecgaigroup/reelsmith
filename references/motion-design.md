@@ -153,6 +153,14 @@ From the shared preamble on [HyperFrames examples](https://hyperframes.heygen.co
 - End on ambient idle, not a frozen frame.
 - **Spectacle:** one exaggerated moment, written on the storyboard (which shot, what happens, when it settles). Everything else stays restrained. On this lane the spectacle is a real select or a real number, not confetti and not a generated burst.
 
+## Composition & Visual Focus
+
+Applies to every cut, alongside the storytelling gate. Review it on stills at phone width, especially 9:16.
+
+- **Reduce dead space.** Use tighter, bolder framing and fill the canvas intentionally. No empty vertical voids and no awkward gaps between elements, especially on 9:16 mobile frames. Scale up the lead element, tighten the spacing rhythm, or re-stack the layout instead of leaving the frame half empty. Platform safe zones still win (`platform-specs.md`).
+- **Sharper focus.** One clear focal point and one clear message per beat. Tighten visual hierarchy (scale, weight, contrast, position) so the eye knows immediately where to look. If two elements compete for first read, demote or remove one.
+- **Cut distractions, keep the cool factor.** Strip competing micro-elements, noisy secondary chrome, and busy background clutter that pull attention away from the story. Keep the tactile, high-craft motion, kinetic typography, and beat-locked energy that make the piece feel next-level: simplify what competes, not the craft that carries the beat.
+
 ## Easing and camera words
 
 Say the word; use the ease. Source: [vocabulary](https://hyperframes.heygen.com/prompting/vocabulary). Display type still does not use bouncy or springy.

@@ -150,6 +150,7 @@ Podcast highlights and Wrapped reels also follow **references/studio-deck-and-wr
 - **Timing:** hook readable on frame 0 and finished by 3 s; something pays off between 5 and 10 s; 20–30 s sweet spot; story reads muted.
 - **Platform rules:** apply the Instagram (sends, Trial Reels, originality), YouTube Shorts (viewed vs swiped away, Related video), TikTok (sound-on, search keywords) and X (quotes, replies, DM shares, burned-in captions, never open on a logo) rules in that file.
 - **Quality over volume:** 2 truly excellent videos a week beat 5 mediocre ones. Run the pre-publish checklist in that file, and test story and compulsion in review, not just visual polish.
+- **Composition & Visual Focus (every cut, alongside the storytelling gate):** reduce dead space with tighter, bolder framing that fills the canvas intentionally (no empty vertical voids or awkward gaps between elements, especially on 9:16); sharpen focus to one clear focal point and one clear message per beat, with hierarchy that shows the eye where to look immediately; cut distractions (competing micro-elements, noisy secondary chrome, busy background clutter) while keeping the tactile, high-craft motion, kinetic typography and beat-locked energy (`references/motion-design.md`, `references/brand-qa.md`).
 
 ## Studio deck, podcast highlights and Wrapped reels
 Read **references/studio-deck-and-wrapped.md** for these jobs:

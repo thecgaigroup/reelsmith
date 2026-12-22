@@ -63,6 +63,13 @@ For music / catalog showcases, podcast or interview highlights and year-in-revie
 - **Studio deck instruments** — when the deck is used, the 36-band spectrum, peak-hold caps and VU meters visibly follow the audio, and cuts land on beats.
 - **Broadcast audio** — −14.0 LUFS ± 0.5 LU, true peak ≤ −1.5 dBTP.
 
+## Composition & Visual Focus gate (Red Chair QA rubric, every cut)
+
+Run on the fresh-reviewer stills (`contact.jpg`, `phone.jpg`, `phone_mute.jpg`) alongside the storytelling gate. Fail any frame with dead vertical voids, competing focal points, or distracting secondary chrome, even when every technical and brand check passes:
+- **Dead space** — fail empty vertical voids or awkward gaps between elements; framing should be tight and bold and the canvas filled intentionally, especially on 9:16.
+- **Focus** — fail a frame with more than one focal point or more than one message, or where the hierarchy does not show immediately where to look.
+- **Distracted** — fail competing micro-elements, noisy secondary chrome, or busy background clutter that pulls attention from the story. Passing this item never means flattening the piece: keep the tactile, high-craft motion, kinetic typography, and beat-locked energy (`motion-design.md`, Composition & Visual Focus).
+
 ## Commands
 ```bash
 # HyperFrames
