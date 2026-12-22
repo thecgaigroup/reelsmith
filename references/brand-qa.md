@@ -43,6 +43,16 @@ Before you spend a delivery render, rehearse the on-screen words at their planne
 
 See also `storyboard.md` (Pre-render timed-script rehearsal).
 
+## Short-form storytelling gate (Reels, Shorts, TikTok, X, vertical social clips)
+
+Test story and compulsion, not just visual polish. Before locking any short-form cut, the fresh reviewer answers in one line each (`short-form-playbook.md`):
+1. **What compels the viewer to stay?**
+2. **How does the brand or creator show up?**
+3. **What are we selling or proving?**
+4. **What is the single walk-away message?**
+
+A weak or missing answer fails the gate even when every visual score is 8+. Also confirm: hook readable on frame 0 and finished by 3 s, a payoff between 5 and 10 s, a clear beginning, middle and end, and the pre-publish checklist in `short-form-playbook.md`. Quality over volume: 2 truly excellent videos a week beat 5 mediocre ones.
+
 ## Commands
 ```bash
 # HyperFrames
