@@ -5,6 +5,20 @@ All notable changes to Reelsmith will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [5.19.0] - 2026-12-21
+
+### Added
+
+- **Studio deck, podcast highlight and Wrapped craft standards** (`references/studio-deck-and-wrapped.md`):
+  - **Full-stack orchestration:** Reelsmith composes HyperFrames, Remotion, OpenMotion, KREW Studio, procedural and FFT-reactive audio, kinetic typography, Red Chair QA and quoted AI image/video generation (strict spend gate), choosing the right tool per beat.
+  - **Tactile Braun-inspired studio deck:** beat-locked 5-act structure (live deck from frame 0 → telemetry / VU deck → catalog sleeve cycler on 2-beat hits → OUT NOW → 3.0 s verbatim official label end card), deterministic 30 fps 36-band log FFT with decaying peak-hold LED caps, dual stereo analog VU meters, brushed-aluminum tonearm and spinning 12-inch vinyl behind square catalog art, −14.0 LUFS ± 0.5 LU / ≤ −1.5 dBTP master at $0.00, and a multi-release year-in-review extension.
+  - **Podcast highlight and Wrapped craft:** hard ban on static-image loops, stock wallpaper, out-of-context filler captions and black frames; immediate 0–3 s frame-0 hook; safe zones; bespoke visual metaphors per episode or story; mandatory verbatim official brand end cards; broadcast audio targets.
+- **Routing and gates** — SKILL.md frames Reelsmith as a full-stack orchestrator and points music / catalog showcases, designed podcast highlights and Wrapped reels to the new reference; `references/templates.md` and `references/brand-qa.md` cross-link the deck standard, the anti-static podcast rule, the zero-black-frame check and the verbatim end-card gate.
+
+### Notes
+
+- Documentation only. No script, dependency or render changes.
+
 ## [5.18.0] - 2026-12-21
 
 ### Added

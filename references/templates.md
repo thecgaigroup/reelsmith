@@ -121,6 +121,14 @@ Trade-off: what this direction gives up
 
 After the master scores 8 or higher, a second hook and the other aspects are props, not a new film. Two hooks × three formats: `remotion.md`. Do not redesign the UI per cell.
 
+## Studio deck, podcast highlights and Wrapped reels (v5.19.0)
+
+These are designed motion formats, not `reelsmith.py` template folders. Build them in HyperFrames (Canvas + GSAP) or the engine the storyboard names, following `studio-deck-and-wrapped.md`.
+- **Studio deck (music / label / catalog showcase):** beat-locked 5-act Braun-inspired turntable deck with a 36-band log FFT and peak-hold caps, dual stereo VU meters, a spinning 12-inch vinyl peeking behind catalog sleeves, an OUT NOW beat and a 3.0 s verbatim official label end card. The year-in-review extension adds a chronological sleeve flipbook, runtime odometer, genre EQ console and dual-turntable artist showcase.
+- **Podcast highlights:** never a static cover or stock wallpaper under the audio. Frame-0 hook, and a bespoke visual metaphor per episode.
+- **Wrapped / year-in-review:** a clear beginning, middle and end built on verified stats, ending on the verbatim official brand end card.
+All three master to −14.0 LUFS ± 0.5 LU, true peak ≤ −1.5 dBTP, and pass `brand-qa.md`.
+
 ## Scout notes
 
 - [AbubakrChan/product-launch-motion](https://github.com/AbubakrChan/product-launch-motion) — cursor-driven UI, one-shape morph, beat SFX. The Playwright subframe renderer is not adopted.
