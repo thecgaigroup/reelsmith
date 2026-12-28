@@ -1,12 +1,14 @@
 # Development Log
 
-## 2026-12-22 — Modern music, transitions, effects and anti-repetition rotation (v5.20.0)
+## 2026-12-28 — Rotation log compatibility and toolchain audit (v5.20.1)
 
-**What changed**: Marc asked for music and transitions that stay modern and stop repeating, for effects, transitions and tools to be kept updated frequently, for the GitHub repo and skill to stay updated, and noted that Reelsmith has a lot built in that is not being surfaced. v5.20.0 adds a modern transition catalog (`references/transitions.md`), a Modern Effects Library (`references/motion-design.md`), a 13-style modern music palette and SFX / micro-foley palette (`references/music.md`, `references/procedural-music.md`), the anti-repetition rule and Surface the Full Toolbox pre-flight (`SKILL.md`), the Freshness & Variety gate (`references/brand-qa.md`), and `scripts/rotation_log.py` with `references/rotation-log.md`.
+**What changed**: Made the rotation checker read hand-written log entries, equivalent transition labels and matching Suno track ids. Added a dated toolchain audit; kept existing render pins.
 
-**State**: Staged at /workspace/reelsmith-5.20.0-staging for a PR to thecgaigroup/reelsmith; not pushed. PR for review (do not merge).
+**State**: Local changes on top of installed v5.20.0; not pushed.
 
-**Where we left off**: Await review and PR. Tool upgrades (HyperFrames 0.9.7 pin vs 0.10.x) are listed for a separate tested upgrade.
+**Where we left off**: Parent handles the PR, stacked on open PR #89, and syncs the GitHub mirror.
+
+**Open**: Tested upgrades for HyperFrames, Remotion, OpenMotion and optional Python tools.
 
 ## 2026-12-28 — Every pull request carries a change type
 
@@ -17,6 +19,15 @@
 **Where we left off** — In review.
 
 **Open** — Whether to make it a required check.
+
+## 2026-12-22 — Modern music, transitions, effects and anti-repetition rotation (v5.20.0)
+
+**What changed**: Marc asked for music and transitions that stay modern and stop repeating, for effects, transitions and tools to be kept updated frequently, for the GitHub repo and skill to stay updated, and noted that Reelsmith has a lot built in that is not being surfaced. v5.20.0 adds a modern transition catalog (`references/transitions.md`), a Modern Effects Library (`references/motion-design.md`), a 13-style modern music palette and SFX / micro-foley palette (`references/music.md`, `references/procedural-music.md`), the anti-repetition rule and Surface the Full Toolbox pre-flight (`SKILL.md`), the Freshness & Variety gate (`references/brand-qa.md`), and `scripts/rotation_log.py` with `references/rotation-log.md`.
+
+**State**: Staged at /workspace/reelsmith-5.20.0-staging for a PR to thecgaigroup/reelsmith; not pushed. PR for review (do not merge).
+
+**Where we left off**: Await review and PR. Tool upgrades (HyperFrames 0.9.7 pin vs 0.10.x) are listed for a separate tested upgrade.
+
 
 ## 2026-12-21 — Studio deck, podcast highlight and Wrapped craft standards (v5.19.0)
 

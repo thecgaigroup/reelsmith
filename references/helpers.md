@@ -1,5 +1,7 @@
 # Helpers (tested; install on first use)
 
+For the latest dated version audit and upgrade candidates, see [toolchain-audit.md](toolchain-audit.md). Keep existing pins until the upgrade has passed a test render.
+
 - **Manim** (diagrams, math): venv `pip install manim` (apt `libcairo2-dev libpango1.0-dev pkg-config`; `MathTex` also
   needs `texlive-latex-extra dvisvgm`). `manim -t --format mov -qm scene.py Scene` gives a qtrle alpha clip. Composite
   at time T: `[1:v]setpts=PTS-STARTPTS+T/TB[m];[0:v][m]overlay=…:eof_action=pass`. Example: `manim-example/`.

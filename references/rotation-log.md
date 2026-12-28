@@ -40,6 +40,8 @@ Default path: `/workspace/reelsmith-rotation-log.json` (override with `--log PAT
 
 Optional fields may be `null`. `forced_repeat: true` marks an entry recorded with `--force` because the brief required a repeat.
 
+Always write new entries with `scripts/rotation_log.py record`, including the actual `--track` (prefer the provider id) and catalog ids. The checker also reads older hand-written entries (`project`, `music`, `transitions`, `layout`) without rewriting the stored log. It treats `directional-whip` as `whip-pan` and `big-beat-breakbeat` as `modern-breakbeat`, and recognizes the same Suno track id across different labels and filenames. If the latest entry lacks a hard field, `check` warns and compares against the last recorded value of that field; review that render manually. Reusing a track from anywhere earlier in the log warns even outside the hard window: pick a different track unless the brief locks it.
+
 ## Commands
 
 ```bash

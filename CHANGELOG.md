@@ -5,6 +5,16 @@ All notable changes to Reelsmith will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [5.20.1] - 2026-12-28
+
+### Fixed
+
+- **Rotation log blind spots** (`scripts/rotation_log.py`): read hand-written entries that use `project`, `music`, `transitions` and `layout`, normalize known aliases, and match Suno track ids across labels. Warn when the latest entry is incomplete and when a track was used earlier in the log. Stored log entries are preserved.
+
+### Added
+
+- **Toolchain audit** (`references/toolchain-audit.md`): verified 2026-12-28 versions and upgrade candidates. Existing render pins are unchanged.
+
 ## [5.20.0] - 2026-12-22
 
 ### Added

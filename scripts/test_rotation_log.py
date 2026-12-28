@@ -94,8 +94,51 @@ def test_suggest_prefers_never_used_and_marks_blocked():
         assert len(json.loads(log.read_text())["entries"]) == 1
 
 
+def test_handwritten_entries_aliases_and_track_ids():
+    with tempfile.TemporaryDirectory() as d:
+        log = Path(d) / "log.json"
+        entries = [
+            {"video": "a", "series": "s", "music_style": "driving-industrial-techno",
+             "transition_family": "directional-whip", "effect_kit": "film-tactile",
+             "track": "Suno Speed Limit (1569d947)"},
+            {"project": "b", "music": "Suno Speed Limit 1569d947",
+             "transitions": "hard ground-flip cuts on beat grid; panel rise+scale entrances"},
+        ]
+        original = {"schema": "reelsmith-rotation-log/1", "entries": entries}
+        log.write_text(json.dumps(original))
+
+        c = run(log, "check", "--music", "driving-industrial-techno", "--transition", "hard-cut-beat",
+                "--effect", "film-tactile", "--track", "suno_speed_limit_1569d947.wav")
+        assert c.returncode == 1, c.stdout + c.stderr
+        for field in ["music_style", "transition_family", "effect_kit", "track"]:
+            assert f"FAIL: {field} " in c.stdout, c.stdout
+        assert "WARN:" in c.stdout and "effect_kit" in c.stdout
+
+        c = run(log, "check", "--series", "s", "--transition", "whip-pan")
+        assert c.returncode == 1 and "FAIL: transition_family" in c.stdout, c.stdout
+
+        c = run(log, "check", "--music", "neo-soul-keys", "--transition", "mask-wipe",
+                "--effect", "glass-light", "--track", "Suno Speed Limit (703d7f2c)")
+        assert c.returncode == 0, c.stdout + c.stderr
+
+        sug = run(log, "suggest", "--json")
+        data = json.loads(sug.stdout)
+        assert "Suno Speed Limit 1569d947" in data["tracks_used"]
+        hard = next(r for r in data["ranked"]["transition_family"] if r["id"] == "hard-cut-beat")
+        assert hard["blocked"]
+
+        r = run(log, "record", "--video", "c", "--music", "neo-soul-keys", "--transition", "mask-wipe",
+                "--effect", "glass-light", "--track", "new-track.wav")
+        assert r.returncode == 0, r.stdout + r.stderr
+        assert json.loads(log.read_text())["entries"][:2] == entries
+
+        c = run(log, "check", "--track", "Suno v6.1: Speed Limit (1569d947)")
+        assert c.returncode == 0 and "WARN:" in c.stdout and "used earlier" in c.stdout, c.stdout
+
+
 if __name__ == "__main__":
     test_help_and_empty_suggest()
     test_record_check_and_series_window()
     test_suggest_prefers_never_used_and_marks_blocked()
+    test_handwritten_entries_aliases_and_track_ids()
     print("rotation_log tests passed")

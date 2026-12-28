@@ -33,6 +33,7 @@ import argparse
 import datetime as _dt
 import json
 import os
+import re
 import sys
 import tempfile
 from pathlib import Path
@@ -209,29 +210,157 @@ def norm(value: str | None) -> str | None:
     return v or None
 
 
+# Equivalent labels seen in hand-written logs. Only unambiguous synonyms are mapped.
+ALIASES = {
+    "transition_family": {
+        "directional-whip": "whip-pan",
+        "whip": "whip-pan",
+        "hard-cut": "hard-cut-beat",
+        "hard-cuts": "hard-cut-beat",
+        "beat-cut": "hard-cut-beat",
+        "beat-cuts": "hard-cut-beat",
+    },
+    "music_style": {
+        "big-beat-breakbeat": "modern-breakbeat",
+    },
+}
+
+
+def canonical(field: str, value) -> str | None:
+    if value is None:
+        return None
+    v = norm(str(value))
+    return ALIASES.get(field, {}).get(v, v) if v else None
+
+
+def track_ids(value) -> set[str]:
+    """Suno-style ids: 8 hex characters containing both a digit and a letter, or a full UUID."""
+    if not value:
+        return set()
+    text = str(value).lower()
+    ids = set()
+    for m in re.finditer(r"(?<![a-z0-9])([0-9a-f]{8})(?:-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})?(?![a-z0-9])", text):
+        token = m.group(1)
+        if any(c.isdigit() for c in token) and any(c.isalpha() for c in token):
+            ids.add(token)
+    return ids
+
+
+def track_title(value) -> str | None:
+    if not value:
+        return None
+    text = str(value).strip().lower()
+    text = re.sub(r"\.(wav|mp3|m4a|aac|flac|ogg)$", "", text)
+    text = re.sub(r"^suno(?:\s+v\d+(?:\.\d+)*)?\s*[:\-]?\s+", "", text)
+    for token in track_ids(text):
+        text = re.sub(r"(?<![a-z0-9])" + re.escape(token) + r"(?:-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})?(?![a-z0-9])", " ", text)
+    text = re.sub(r"[^a-z0-9]+", "-", text).strip("-")
+    return text or None
+
+
+def same_track(a, b) -> bool:
+    if not a or not b:
+        return False
+    if norm(str(a)) == norm(str(b)):
+        return True
+    ia, ib = track_ids(a), track_ids(b)
+    if ia and ib:
+        return bool(ia & ib)
+    ta, tb = track_title(a), track_title(b)
+    # Without ids on both sides, only compare titles when at least one label names Suno.
+    suno = any(re.match(r"^\s*suno[\s_\-:]", str(x), re.I) for x in (a, b))
+    return bool(suno and ta and tb and ta == tb)
+
+
+def legacy_transition(text: str) -> str:
+    """Read the primary (first) transition from a hand-written description."""
+    first = re.split(r"[;|]", text, maxsplit=1)[0].strip()
+    direct = canonical("transition_family", first)
+    if direct in CATALOG["transition_family"]["items"]:
+        return direct
+    low = first.lower()
+    patterns = [
+        ("whip-pan", r"\bwhip"),
+        ("hard-cut-beat", r"\bhard\b.*\bcuts?\b|\bbeat[- ]cuts?\b|\bcuts? on (?:the )?beat"),
+        ("type-mask-reveal", r"\btyp(?:e|ography)[- ]mask"),
+        ("mask-wipe", r"\bmask(?:ed)?[- ]wipes?\b|\biris\b"),
+        ("z-depth-punch", r"\bpush[- ]through\b|\bscale[- ]punch"),
+        ("morph-becomes", r"\bmorph"),
+    ]
+    for family, pattern in patterns:
+        if re.search(pattern, low):
+            return family
+    return direct or text
+
+
+def analysis_entries(entries: list[dict]) -> list[dict]:
+    """Return a normalized read-only view; never rewrite stored entries."""
+    out: list[dict] = []
+    for i, raw in enumerate(entries):
+        if not isinstance(raw, dict):
+            sys.exit(f"ERROR: rotation log entry {i + 1} is not a JSON object. Fix it before continuing.")
+        e = dict(raw)
+        if not e.get("video") and e.get("project"):
+            e["video"] = e["project"]
+        if not e.get("layout_archetype") and e.get("layout"):
+            e["layout_archetype"] = e["layout"]
+        if not e.get("transition_family") and e.get("transitions"):
+            e["transition_family"] = legacy_transition(str(e["transitions"]))
+        if not e.get("music_style") and e.get("music"):
+            music = str(e["music"])
+            style = canonical("music_style", music)
+            if style in CATALOG["music_style"]["items"]:
+                e["music_style"] = style
+            elif not e.get("track"):
+                # Hand-written entries often put the track name in "music".
+                e["track"] = music
+                for earlier in reversed(out):
+                    if earlier.get("music_style") and same_track(earlier.get("track"), music):
+                        e["music_style"] = earlier["music_style"]
+                        break
+        for f in FIELDS:
+            if e.get(f) is not None:
+                # Keep hand-written descriptive layouts readable; they are advisory only.
+                if f == "layout_archetype" and not raw.get("layout_archetype") and raw.get("layout"):
+                    continue
+                e[f] = canonical(f, e[f])
+        out.append(e)
+    return out
+
+
 # ---------------------------------------------------------------- analysis
+def previous_for(entries: list[dict], field: str) -> int | None:
+    """Latest entry, skipping newer incomplete entries that do not record this field."""
+    for i in range(len(entries) - 1, -1, -1):
+        if entries[i].get(field):
+            return i
+    return None
+
+
 def last_used_index(entries: list[dict], field: str, value: str) -> int | None:
     for i in range(len(entries) - 1, -1, -1):
-        if norm(entries[i].get(field)) == value:
+        if canonical(field, entries[i].get(field)) == value:
             return i
     return None
 
 
 def rank_items(entries: list[dict], field: str, series: str | None) -> list[dict]:
     """Never-used first, then least recently used. Items blocked by the rules are marked."""
+    entries = analysis_entries(entries)
     items = CATALOG[field]["items"]
     n = len(entries)
     series_recent: set[str] = set()
     if series:
         same = [e for e in entries if (e.get("series") or "") == series]
         series_recent = {norm(e.get(field)) for e in same[-SERIES_WINDOW:]} - {None}
-    prev = norm(entries[-1].get(field)) if entries else None
+    pi = previous_for(entries, field)
+    prev = entries[pi].get(field) if pi is not None else None
     rows = []
     for idx, (item, desc) in enumerate(items.items()):
         lu = last_used_index(entries, field, item)
         blocked = []
-        if lu is not None and lu == n - 1:
-            blocked.append("previous video")
+        if lu is not None and lu == pi:
+            blocked.append("previous video" if pi == n - 1 else "last recorded value (newer entry incomplete)")
         if item in series_recent:
             blocked.append(f"last {SERIES_WINDOW} in series '{series}'")
         rows.append({
@@ -252,27 +381,56 @@ def rank_items(entries: list[dict], field: str, series: str | None) -> list[dict
 
 
 def check_choice(entries: list[dict], choice: dict, track: str | None, series: str | None) -> dict:
+    entries = analysis_entries(entries)
     fails, warns, notes = [], [], []
-    prev = entries[-1] if entries else None
     same_series = [e for e in entries if series and (e.get("series") or "") == series]
     recent_series = same_series[-SERIES_WINDOW:]
+
+    if entries:
+        last = entries[-1]
+        missing = [f for f in HARD_FIELDS if not last.get(f)]
+        if missing:
+            warns.append(
+                f"previous video '{last.get('video') or '?'}' has no recorded {', '.join(missing)}; "
+                "checking the last recorded value of each missing field. Review that render manually."
+            )
 
     def judge(field: str, value: str | None, hard: bool, label: str | None = None):
         if not value:
             return
         label = label or field
+        if field != "track":
+            value = canonical(field, value)
         if field in CATALOG and value not in CATALOG[field]["items"]:
             notes.append(f"{label} '{value}' is not in the catalog (custom value; still checked for repeats)")
-        hit_prev = prev is not None and norm(prev.get(field)) == value
-        hit_series = [e for e in recent_series if norm(e.get(field)) == value]
+
+        def matches(e):
+            if field == "track":
+                return same_track(e.get("track"), value)
+            return canonical(field, e.get(field)) == value
+
+        # Tracks keep the documented back-to-back window; older reuse is a warning below.
+        pi = (len(entries) - 1 if entries else None) if field == "track" else previous_for(entries, field)
+        prev = entries[pi] if pi is not None else None
+        hit_prev = prev is not None and matches(prev)
+        hit_series = [e for e in recent_series if matches(e)]
         if hit_prev or hit_series:
             where = []
             if hit_prev:
-                where.append(f"previous video '{prev.get('video')}'")
+                prefix = "previous video" if pi == len(entries) - 1 else "last recorded value in video"
+                where.append(f"{prefix} '{prev.get('video')}'")
             if hit_series:
                 where.append("series recent: " + ", ".join(f"'{e.get('video')}'" for e in hit_series))
             msg = f"{label} '{value}' repeats ({'; '.join(where)})"
             (fails if hard else warns).append(msg)
+        elif field == "track":
+            older = [e for e in entries if matches(e)]
+            if older:
+                warns.append(
+                    f"track '{value}' was used earlier in "
+                    + ", ".join(f"'{e.get('video')}'" for e in older)
+                    + "; pick a different track unless the brief locks this one"
+                )
 
     for f in HARD_FIELDS:
         judge(f, choice.get(f), True)
@@ -306,7 +464,7 @@ def cmd_catalog(args) -> int:
 
 
 def cmd_history(args) -> int:
-    entries = load_log(Path(args.log))["entries"]
+    entries = analysis_entries(load_log(Path(args.log))["entries"])
     if args.series:
         entries = [e for e in entries if (e.get("series") or "") == args.series]
     for e in entries[-args.limit:]:
@@ -321,7 +479,7 @@ def cmd_history(args) -> int:
 
 def cmd_suggest(args) -> int:
     path = Path(args.log)
-    entries = load_log(path)["entries"]
+    entries = analysis_entries(load_log(path)["entries"])
     series = args.series
     result = {f: rank_items(entries, f, series) for f in CATALOG}
     tracks = sorted({e.get("track") for e in entries if e.get("track")})
@@ -376,7 +534,7 @@ def cmd_suggest(args) -> int:
 
 
 def _choice_from_args(args) -> tuple[dict, str | None]:
-    choice = {f: norm(getattr(args, ARG_FOR[f], None)) for f in FIELDS}
+    choice = {f: canonical(f, getattr(args, ARG_FOR[f], None)) for f in FIELDS}
     return choice, (args.track.strip() if getattr(args, "track", None) else None)
 
 

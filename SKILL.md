@@ -43,6 +43,7 @@ one narrow engine (`references/studio-deck-and-wrapped.md`, section 1).
 - **Feature explainers with narration**: Product walkthroughs with voiceover and auto-generated captions (see `examples/previews/feature-explainer-1x1.gif`)
 - **Educational explainers with charts and timelines**: Signal Shorts format explainers with visual data, maps, and timelines (no single example; see references/explainer-format-signal-shorts.md)
 - **Viral teasers / traffic-driver hooks**: 7-18 s scroll-stopping Reels/Shorts/TikTok promos that send people to a blog post, YouTube episode or podcast; never a recap of the content; beat-grid kinetic presets + reading-time guard (no single example; see references/viral-teaser.md)
+- **Style recipes**: reusable visual-language breakdowns of reference reels live in `references/style-recipes/` (e.g. `code-built-product-promo.md`, from the @qxai.space code-built promo).
 - **Client sizzle reels and awards cuts**: Production-quality cuts from real footage with beat-synced kinetic type (no single example; see references/client-sizzle.md)
 - **CapCut-style beat-cut recaps (option)**: Fast 9:16 cuts from phone clips and photos on one steady track, no text or VO (no single example; see references/capcut-style.md)
 - **Vertical clips from long-form video**: Extract face-tracked highlight moments from talking-head content for Reels, Shorts, TikTok (no single example; see references/clipping.md)
