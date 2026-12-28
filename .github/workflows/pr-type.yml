@@ -1,0 +1,34 @@
+name: pr-type
+
+# Every pull request carries a change type. It reads only the pull request's title and labels: no checkout, no
+# install, no token.
+on:
+  pull_request:
+    types: [opened, reopened, edited, labeled, unlabeled, synchronize]
+
+permissions: {}
+
+concurrency:
+  group: pr-type-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  type:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Require a change type
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        with:
+          script: |
+            const pr = context.payload.pull_request;
+            const labels = pr.labels.map((l) => l.name.toLowerCase()), title = pr.title.trim();
+            const prefix = /^([a-z]+)(?:\(([^)]*)\))?!?:/i.exec(title);
+            const words = ["feat", "feature", "fix", "bugfix", "hotfix", "refactor", "perf", "chore", "ci", "build", "test", "style", "docs", "doc", "deps"];
+            const known = ["dependencies", "bug", "enhancement", "documentation",
+              ...["bug", "feature", "docs", "chore", "infra", "security", "research", "deploy", "spend"].map((t) => `type:${t}`)];
+            const ok = /^(dependabot|renovate)(\[bot\])?$/i.test(pr.user?.login ?? "")
+              || (prefix && (words.includes(prefix[1].toLowerCase()) || /^deps?(-dev)?$/i.test(prefix[2] ?? "")))
+              || /^bump\s+\S+\s+from\s+\S+\s+to\s+/i.test(title)
+              || known.some((name) => labels.includes(name));
+            if (!ok) core.setFailed("This pull request has no change type. Add one type label (type:feature, type:bug, type:chore, type:docs, type:security, type:infra, type:spend, type:deploy or type:research), or start the title with a prefix such as feat:, fix: or docs:.");

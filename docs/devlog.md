@@ -1,5 +1,15 @@
 # Development Log
 
+## 2026-12-28 — Every pull request carries a change type
+
+**What changed** — A new `pr-type` check fails a pull request that has neither a `type:*` label nor a title prefix such as `fix:`.
+
+**State** — It is not a required check. It reads only the title and labels.
+
+**Where we left off** — In review.
+
+**Open** — Whether to make it a required check.
+
 ## 2026-12-21 — Studio deck, podcast highlight and Wrapped craft standards (v5.19.0)
 
 **What changed**: Added `references/studio-deck-and-wrapped.md` covering (1) full-stack orchestration across HyperFrames, Remotion, OpenMotion, KREW Studio, procedural / FFT-reactive audio, kinetic typography, Red Chair QA and quoted AI generation; (2) the tactile Braun-inspired studio deck standard for music and catalog showcases, with its year-in-review extension; (3) podcast highlight and Wrapped craft standards (anti-static ban, frame-0 hook, bespoke metaphors, verbatim end cards, broadcast audio). SKILL.md gained full-stack framing and a routing section; `references/templates.md` and `references/brand-qa.md` gained cross-links and gates; VERSION/CHANGELOG/README bumped to 5.19.0. Staged on top of v5.18.0.
