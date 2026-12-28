@@ -8,6 +8,15 @@
 
 **Where we left off**: Await review and PR. Tool upgrades (HyperFrames 0.9.7 pin vs 0.10.x) are listed for a separate tested upgrade.
 
+## 2026-12-28 — Every pull request carries a change type
+
+**What changed** — A new `pr-type` check fails a pull request that has neither a `type:*` label nor a title prefix such as `fix:`.
+
+**State** — It is not a required check. It reads only the title and labels.
+
+**Where we left off** — In review.
+
+**Open** — Whether to make it a required check.
 
 ## 2026-12-21 — Studio deck, podcast highlight and Wrapped craft standards (v5.19.0)
 
