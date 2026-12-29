@@ -213,4 +213,4 @@ python3 scripts/procedural_music.py brief \
   --title "Teaser bed" --out OUT/procedural_bed/ --dry-run
 ```
 
-Rotation still applies: do not reuse the same style back-to-back or within the last 3 videos of a series. Record the rendered bed with `rotation_log.py record --music <style> --track <project-or-file>`. Optional banks (orchestra, world) are downloaded only if the user agreed to the size; Reelsmith never auto-installs them.
+Rotation still applies: do not reuse the same style back-to-back or within the last 3 videos of a series. Record the rendered bed with `python3 scripts/rotation_log.py record --video <slug> --music <style> [--track <name>] --transition <family> --effect <kit> [--sfx <layer>] [--series <series>]` (`--track` is the project or file name). Optional banks (orchestra, world) are downloaded only if the user agreed to the size; Reelsmith never auto-installs them.

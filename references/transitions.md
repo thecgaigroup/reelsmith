@@ -256,4 +256,4 @@ These read as dated or templated in 2026, or have been used so often in our cuts
 
 ### Record the family
 
-Write the primary family id and any accent ids on the storyboard, then record them after the render: `python3 scripts/rotation_log.py record --video <slug> --transition <family>`. Before the next storyboard, `python3 scripts/rotation_log.py suggest` shows which families have gone unused or least recently used (see "Surface the Full Toolbox" in `SKILL.md`).
+Write the primary family id and any accent ids on the storyboard, then record them after the render: `python3 scripts/rotation_log.py record --video <slug> --music <style> [--track <name>] --transition <family> --effect <kit> [--sfx <layer>] [--series <series>]`. Before the next storyboard, `python3 scripts/rotation_log.py suggest` shows which families have gone unused or least recently used (see "Surface the Full Toolbox" in `SKILL.md`).
