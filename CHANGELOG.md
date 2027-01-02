@@ -5,6 +5,17 @@ All notable changes to Reelsmith will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [5.21.0] - 2027-01-01
+
+### Added
+
+- **Generated-clip lessons of 2026-11-06**, until now only on the `eba-2026-11-06-lessons` branch and in the Claude and Codex copies on one Mac: one grade-and-grain pass over the joined picture (`references/finishing-look.md`), seam rules and tested verdicts (`references/transitions.md`), retiming and still-hold limits (`references/motion-design.md`), tested ffmpeg recipes (`references/helpers.md`), checks on arrival, before the stitch and after every assembly, and a mastered song keeps its loudness (`references/review-and-qa.md`).
+
+### Fixed
+
+- The code-built promo recipe now uses the safe area of the brand QA gate.
+- The README lists Style recipes, as SKILL.md does, and CI runs `test_rotation_log.py`.
+
 ## [5.20.1] - 2026-12-28
 
 ### Fixed

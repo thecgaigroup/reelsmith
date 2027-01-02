@@ -35,7 +35,7 @@ Use the visual language only. Never reuse the reference's logos, product, words,
 ## Reproducible build numbers (1080x1920, 30 fps)
 | Element | Spec | HyperFrames / GSAP build |
 |---|---|---|
-| Canvas | 1080x1920, safe area x 84–996, y 220–1600 (Story: y 250–1570) | root `data-width=1080 data-height=1920` |
+| Canvas | 1080x1920, safe area x 84–956, y 220–1535 (the gate in `brand-qa.md`) (Story: y 250–1570) | root `data-width=1080 data-height=1920` |
 | Ground flip | hard cut on a beat; alternate light / light / dark; never two dark beats in a row unless the story wants weight | `tl.set('#ground',{backgroundColor:NEXT},cut)` |
 | Palette | butter #EDE786, ice #BFE3FB, ink #0E0D16, near-black UI #15131F, one accent (brand accent only) | CSS variables |
 | Hero headline | 150–220 px, weight 800, tracking -0.03em, line-height 0.92 | Inter Tight / Space Grotesk 800 |

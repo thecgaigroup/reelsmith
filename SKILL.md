@@ -117,6 +117,7 @@ Tell me what you need — aspect ratio, length, platform, and brand — and I'll
 | **Social-campaign batch (brief + A/B hooks)** | **social-campaign mode**, `clipping.py --mode social-campaign` | **clipping-social-campaigns.md** — campaign_brief.json, 3-hook matrix, multi-aspect safe-zone intersection, campaign_manifest.json |
 | **Whatnot / card-show weekly pulls + sizzle** | **card-show mode**, `clipping.py --mode card-show` | **card-show.md** — lexicon + baseline-relative energy, card/slab reveals + grade/price callouts (`card_visuals.py`), negotiation arcs, noisy-floor audio, per-clip `clip_qa.py` editorial gate |
 | Diagrams / math, Lottie, cut user footage, transcribe | Manim, Lottie, auto-editor, parakeet | helpers.md |
+| Stitch, grade and deliver generated clips on a song master | ffmpeg; `review.py` on every assembly | review-and-qa.md (clip on arrival, before the stitch, music loudness), transitions.md, motion-design.md (retiming), helpers.md, finishing-look.md |
 | Script or VO lines | 2–3 options + `script_lint.py` | scriptwriting.md, voiceover.md |
 | Captions (SRT/VTT/ASS, burn-in) | `captions.py` | captions.md |
 | Platform specs, safe zones, delivery files | `export.py`, `presets.json` | platform-specs.md, loudness-accessibility.md |
@@ -219,6 +220,7 @@ HyperFrames setup and pin: references/hyperframes.md. OpenMotion pin and render 
   synthetic lookalike or voice-clone.
 - Captions on anything with speech; text inside safe zones; at most 3 flashes/s; −14 LUFS, at most −1 dBTP.
 - Remotion finals: `export.py loudnorm` (it doesn't normalize).
+- A mastered song is not a reel: keep its loudness as supplied unless the creator asks (`review-and-qa.md`). Hard cuts between generated clips; no blend over faces.
 - Never auto-post or upload; prepare files for the user.
 - Prefer footage-first craft over generative shortcuts when selects exist.
 

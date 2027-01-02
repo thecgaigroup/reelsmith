@@ -1,10 +1,20 @@
 # Development Log
 
+## 2027-01-01 — The 2026-11-06 lessons join main's line (v5.21.0)
+
+**What changed**: Merged `eba-2026-11-06-lessons` (five commits, never in a pull request) on top of v5.20.0 and v5.20.1. Conflicts kept both sides.
+
+**State**: On branch `claude/reelsmith-5.21.0-nov-lessons`; it contains #89 and #92.
+
+**Where we left off**: One merge brings all three to main. Use a merge commit.
+
+**Open**: The review follow-ups for `rotation_log.py` (parallel `record` calls, self-repeat after recording).
+
 ## 2026-12-28 — Rotation log compatibility and toolchain audit (v5.20.1)
 
 **What changed**: Made the rotation checker read hand-written log entries, equivalent transition labels and matching Suno track ids. Added a dated toolchain audit; kept existing render pins.
 
-**State**: Local changes on top of installed v5.20.0; not pushed.
+**State**: In pull request #92.
 
 **Where we left off**: Parent handles the PR, stacked on open PR #89, and syncs the GitHub mirror.
 
