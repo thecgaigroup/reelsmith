@@ -102,7 +102,6 @@ Verdicts from tests on real generated clips (ffmpeg `xfade`, 1920x1080, 24 fps):
 
 ## Remotion timing
 
-
 `TransitionSeries` overlaps the two sequences and **shortens** the total by the transition length. A transition cannot be longer than either neighbor. Two transitions cannot sit next to each other. A transition and an overlay cannot sit next to each other.
 
 ```tsx

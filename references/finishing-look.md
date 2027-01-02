@@ -4,13 +4,13 @@ description: Load when grading or adding grain to a finished cut, especially one
 
 # Finishing look
 
-One look for the film, applied once. This is the grade-and-grain pass for footage cuts (generated clips, real selects). Engine effects on a Remotion or HyperFrames piece stay in `transitions.md` (Polish). This adds no package: it is one ffmpeg filter chain.
+One look for the film, applied once. This is the grade-and-grain pass for footage cuts (generated clips, real selects). Engine effects on a Remotion or HyperFrames piece stay in `transitions.md` (Polish). This adds no package: it is one ffmpeg filter chain. A named recipe with its own grade (the CapCut-style recap) uses that grade instead, and the `film-tactile` kit (`motion-design.md`) already has grain and halation: pick one of the two, never both. When this pass is the look, log it as `film-tactile`.
 
 ## Where it goes
 1. Clips are reviewed and approved **raw** (`review-and-qa.md`). Never grade a clip that is sent for approval.
 2. Assemble the cut (`transitions.md`, `helpers.md`).
 3. Run the look **once on the joined picture**. Every shot gets the identical pass, so the cuts match. Audio is stream-copied.
-4. Then `review.py check`, the stitch checks, and export. Run the last-frame identity check on the graded cut too.
+4. Then `review.py check`, the stitch checks, and export. On a song delivery, mux the untouched master instead of `export.py run` (`review-and-qa.md`). Run the last-frame identity check on the graded cut too.
 
 No per-shot grade. A shot that does not match is fixed in generation, not in the finish.
 

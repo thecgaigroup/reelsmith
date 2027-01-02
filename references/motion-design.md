@@ -155,7 +155,6 @@ Generated clips are approved as delivered. Retiming or moving them changes what 
 
 ## Density contract and one spectacle
 
-
 From the shared preamble on [HyperFrames examples](https://hyperframes.heygen.com/prompting/examples). State it once on a client sizzle, then name **one** spectacle beat. An unnamed burst gets dropped.
 
 - One focal element at display scale. Supports enter on their own cues.

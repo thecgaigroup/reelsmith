@@ -13,7 +13,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
-- The code-built promo recipe now uses the safe area of the brand QA gate.
+- The code-built promo recipe now stays inside the safe area of the brand QA gate.
 - The README lists Style recipes, as SKILL.md does, and CI runs `test_rotation_log.py`.
 
 ## [5.20.1] - 2026-12-28
