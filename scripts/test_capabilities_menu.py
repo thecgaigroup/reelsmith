@@ -357,6 +357,7 @@ def test_skill_routes_have_capabilities_entries():
         "Platform specs, safe zones, delivery files": "Helper function, not end-user video capability",
         "Diagrams / math, Lottie, cut user footage, transcribe": "Helper utilities, not primary video capabilities",
         "AI b-roll, images, avatars, AI music (paid)": "Helper function, covered under template workflows",
+        "Stitch, grade and deliver generated clips on a song master": "Finishing workflow for clips made elsewhere, not menu item",
         "Custom kinetic piece, overlay, alpha, GIF": "Advanced manual workflow, not menu item",
         "Title card, endslate or bumper someone will retime in a GUI; must pass Studio lint + export verify": "Advanced manual workflow for GUI handoff, not menu item",
     }
