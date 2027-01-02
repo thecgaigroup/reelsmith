@@ -9,6 +9,7 @@ Usage:
   python3 capabilities_menu.py                    # plain text menu for SKILL.md
   python3 capabilities_menu.py --markdown         # markdown table for README.md
   python3 capabilities_menu.py --json             # machine-readable
+  python3 capabilities_menu.py --palette [--series S]   # Creative Palette Surfacer (fresh options first)
 
 The menu structure and free-key recommendation are derived from capabilities.py's actual
 feature detection logic, not hardcoded, so they stay in sync.
@@ -299,8 +300,23 @@ def main():
     parser.add_argument(
         "--json", action="store_true", help="Generate machine-readable JSON"
     )
+    parser.add_argument(
+        "--palette", action="store_true",
+        help="Creative Palette Surfacer: list the built-in music styles, transition families, "
+             "effect kits, layout archetypes, SFX layers and palettes, never-used / least-recently-used first "
+             "(same as scripts/rotation_log.py suggest --full)",
+    )
+    parser.add_argument("--series", default=None, help="Series name for --palette")
     args = parser.parse_args()
-    
+
+    if args.palette:
+        import subprocess
+        import sys
+        cmd = [sys.executable, str(HERE / "rotation_log.py"), "suggest", "--full"]
+        if args.series:
+            cmd += ["--series", args.series]
+        raise SystemExit(subprocess.run(cmd).returncode)
+
     if args.json:
         print(json.dumps(generate_menu_json(), indent=2))
     elif args.markdown:

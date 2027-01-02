@@ -43,6 +43,7 @@ one narrow engine (`references/studio-deck-and-wrapped.md`, section 1).
 - **Feature explainers with narration**: Product walkthroughs with voiceover and auto-generated captions (see `examples/previews/feature-explainer-1x1.gif`)
 - **Educational explainers with charts and timelines**: Signal Shorts format explainers with visual data, maps, and timelines (no single example; see references/explainer-format-signal-shorts.md)
 - **Viral teasers / traffic-driver hooks**: 7-18 s scroll-stopping Reels/Shorts/TikTok promos that send people to a blog post, YouTube episode or podcast; never a recap of the content; beat-grid kinetic presets + reading-time guard (no single example; see references/viral-teaser.md)
+- **Style recipes**: reusable visual-language breakdowns of reference reels live in `references/style-recipes/` (e.g. `code-built-product-promo.md`, from the @qxai.space code-built promo).
 - **Client sizzle reels and awards cuts**: Production-quality cuts from real footage with beat-synced kinetic type (no single example; see references/client-sizzle.md)
 - **CapCut-style beat-cut recaps (option)**: Fast 9:16 cuts from phone clips and photos on one steady track, no text or VO (no single example; see references/capcut-style.md)
 - **Vertical clips from long-form video**: Extract face-tracked highlight moments from talking-head content for Reels, Shorts, TikTok (no single example; see references/clipping.md)
@@ -71,9 +72,21 @@ Tell me what you need — aspect ratio, length, platform, and brand — and I'll
 3. Gather: goal, audience, platform(s), length, brand (`brand.json`; build one: references/brand-kit.md), media,
    music preference, voice yes/no. Ask only what is unclear.
 
+3a. **Surface the Full Toolbox (pre-flight, every new video):** before the storyboard, run
+   `python3 scripts/rotation_log.py suggest [--series NAME] [--full]`. It is the Creative Palette Surfacer: it lists
+   Reelsmith's built-in music styles, transition families, visual effect kits, layout / motion archetypes, SFX layers
+   and color palettes, never-used and least-recently-used first, and proposes one fresh recipe. Start from that breadth
+   instead of the same 2–3 familiar tricks, then fit the choice to the story and the brief (the brief always wins).
+   **Anti-repetition rule:** never reuse the same music style or track, primary transition family, or visual effect kit
+   in back-to-back videos, or within the last 3 videos of the same series. Exception: client sizzle, CapCut-style
+   recaps and cuts of generated clips keep the hard cut as primary seam (`references/rotation-log.md`). Check the plan with `rotation_log.py check`,
+   and after the render record it with `rotation_log.py record`. Catalogs: `references/music.md`,
+   `references/transitions.md`, `references/motion-design.md` (Modern Effects Library); log spec: `references/rotation-log.md`.
+
 ## Quick reference
 - **List capabilities and keys**: `python3 scripts/capabilities.py`
 - **Check dependencies and updates**: `python3 scripts/doctor.py`
+- **Surface fresh creative options and check repetition**: `python3 scripts/rotation_log.py suggest` / `check` / `record`
 - **Update Reelsmith**: Run `doctor.py` for instructions, or `git pull origin main` (git install) / re-download zip (zip install)
 4. **Route honestly** (table below). If the brief is a multi-beat sizzle with real footage, use **client-sizzle** —
    do not force a social template or invent AI talk-heads.
@@ -104,6 +117,7 @@ Tell me what you need — aspect ratio, length, platform, and brand — and I'll
 | **Social-campaign batch (brief + A/B hooks)** | **social-campaign mode**, `clipping.py --mode social-campaign` | **clipping-social-campaigns.md** — campaign_brief.json, 3-hook matrix, multi-aspect safe-zone intersection, campaign_manifest.json |
 | **Whatnot / card-show weekly pulls + sizzle** | **card-show mode**, `clipping.py --mode card-show` | **card-show.md** — lexicon + baseline-relative energy, card/slab reveals + grade/price callouts (`card_visuals.py`), negotiation arcs, noisy-floor audio, per-clip `clip_qa.py` editorial gate |
 | Diagrams / math, Lottie, cut user footage, transcribe | Manim, Lottie, auto-editor, parakeet | helpers.md |
+| Stitch, grade and deliver generated clips on a song master | ffmpeg; `review.py` on every assembly | review-and-qa.md (clip on arrival, before the stitch, music loudness), transitions.md, motion-design.md (retiming), helpers.md, finishing-look.md |
 | Script or VO lines | 2–3 options + `script_lint.py` | scriptwriting.md, voiceover.md |
 | Captions (SRT/VTT/ASS, burn-in) | `captions.py` | captions.md |
 | Platform specs, safe zones, delivery files | `export.py`, `presets.json` | platform-specs.md, loudness-accessibility.md |
@@ -193,6 +207,7 @@ automatically during render in WARNING-ONLY mode), pace, clip-qa, caption-silenc
 `capcut_beatfit.py` constant-BPM fit with kick phase (capcut-style recipe).
 `procedural_music.py` optional music-skill bed brief + duck plan (detect install; never auto-installs).
 `openmotion_preflight.py` (OpenMotion project structure, no Node).
+`rotation_log.py` anti-repetition rotation log and Creative Palette Surfacer: suggest, check, record, catalog, history (references/rotation-log.md).
 HyperFrames setup and pin: references/hyperframes.md. OpenMotion pin and render loop: references/openmotion.md. Kokoro needs `HYPERFRAMES_PYTHON=<venv>/bin/python`.
 
 ## Rules
@@ -205,6 +220,7 @@ HyperFrames setup and pin: references/hyperframes.md. OpenMotion pin and render 
   synthetic lookalike or voice-clone.
 - Captions on anything with speech; text inside safe zones; at most 3 flashes/s; −14 LUFS, at most −1 dBTP.
 - Remotion finals: `export.py loudnorm` (it doesn't normalize).
+- A mastered song is not a reel: keep its loudness as supplied unless the creator asks (`review-and-qa.md`). Hard cuts between generated clips; no blend over faces.
 - Never auto-post or upload; prepare files for the user.
 - Prefer footage-first craft over generative shortcuts when selects exist.
 

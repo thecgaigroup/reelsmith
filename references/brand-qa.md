@@ -68,7 +68,17 @@ For music / catalog showcases, podcast or interview highlights and year-in-revie
 Run on the fresh-reviewer stills (`contact.jpg`, `phone.jpg`, `phone_mute.jpg`) alongside the storytelling gate. Fail any frame with dead vertical voids, competing focal points, or distracting secondary chrome, even when every technical and brand check passes:
 - **Dead space** — fail empty vertical voids or awkward gaps between elements; framing should be tight and bold and the canvas filled intentionally, especially on 9:16.
 - **Focus** — fail a frame with more than one focal point or more than one message, or where the hierarchy does not show immediately where to look.
-- **Distracted** — fail competing micro-elements, noisy secondary chrome, or busy background clutter that pulls attention from the story. Passing this item never means flattening the piece: keep the tactile, high-craft motion, kinetic typography, and beat-locked energy (`motion-design.md`, Composition & Visual Focus).
+- **Distractions** — fail competing micro-elements, noisy secondary chrome, or busy background clutter that pulls attention from the story. Passing this item never means flattening the piece: keep the tactile, high-craft motion, kinetic typography, and beat-locked energy (`motion-design.md`, Composition & Visual Focus).
+
+## Freshness & Variety gate (every cut, v5.20.0)
+
+Repetitive music, transitions or effects fail QA even when every technical and brand check passes. Run it alongside the storytelling and Composition & Visual Focus gates:
+- **Rotation check** — run `python3 scripts/rotation_log.py check --music <style> [--track <name>] --transition <family> --effect <kit> [--series <series>]` with the choices written on the storyboard. A FAIL (same music style or track, primary transition family, or effect kit as the previous video, or within the last 3 videos of the same series) fails the gate unless the brief or a locked format standard requires the repeat (client sizzle, CapCut-style recaps and cuts of generated clips keep the hard cut as primary seam, `rotation-log.md`); write that reason on the storyboard.
+- **Music** — fail a bed that is the same track or the same style as the previous video or a recent video in the series without a written reason. The bed should feel current: picked from the Modern music style palette (`music.md`) or a licensed track in a current style.
+- **Transitions** — fail generic crossfades on every seam, repeated dip-to-black, or the same slide on every beat (`transitions.md`, Stale and overused defaults). Fail a film whose seams ignore the beat grid, and accent seams with no matching sound where the cue sheet calls for one.
+- **Effects** — fail an effect kit repeated from the previous video or recent series videos, and fail effects that add clutter, a second focal point or dead space (Composition & Visual Focus gate).
+- **Toolbox surfaced** — confirm the storyboard names its music style, transition family, effect kit and layout archetype, chosen after running `rotation_log.py suggest` (Surface the Full Toolbox, `SKILL.md`).
+- **Series variety** — across a series, layouts, backgrounds, type styles, transitions, music and effect kits vary; one look stamped on every episode fails (`motion-design.md`, Look file).
 
 ## Commands
 ```bash
