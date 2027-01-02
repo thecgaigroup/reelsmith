@@ -185,4 +185,4 @@ Rules:
 - **One sound family per transition family** in a film, so the ear learns the seam. Accents may use a different sound.
 - **Density stays as above:** one impact and one riser per film; UI detail stays under the impact; idle stays quiet.
 - **Levels:** bed-relative on music-led cuts (3–10 dB over the prior-second bed median for accents), ducked under narration otherwise.
-- **Record it.** Log the SFX layer with the render: `python3 scripts/rotation_log.py record --video <slug> --sfx <layer>`.
+- **Record it.** Log the SFX layer with the render: `python3 scripts/rotation_log.py record --video <slug> --music <style> [--track <name>] --transition <family> --effect <kit> [--sfx <layer>] [--series <series>]`.

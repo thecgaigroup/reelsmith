@@ -507,4 +507,4 @@ Pixel sizes are at 1080 high; scale by `height / 1080`.
 
 ### Record the kit
 
-Write the kit id on the storyboard and record it after the render: `python3 scripts/rotation_log.py record --video <slug> --effect <kit>`. `python3 scripts/rotation_log.py suggest` lists unused and least-recently-used kits before the next storyboard.
+Write the kit id on the storyboard and record it after the render: `python3 scripts/rotation_log.py record --video <slug> --music <style> [--track <name>] --transition <family> --effect <kit> [--sfx <layer>] [--series <series>]`. `python3 scripts/rotation_log.py suggest` lists unused and least-recently-used kits before the next storyboard.

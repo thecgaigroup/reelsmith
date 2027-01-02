@@ -78,7 +78,8 @@ Tell me what you need — aspect ratio, length, platform, and brand — and I'll
    and color palettes, never-used and least-recently-used first, and proposes one fresh recipe. Start from that breadth
    instead of the same 2–3 familiar tricks, then fit the choice to the story and the brief (the brief always wins).
    **Anti-repetition rule:** never reuse the same music style or track, primary transition family, or visual effect kit
-   in back-to-back videos, or within the last 3 videos of the same series. Check the plan with `rotation_log.py check`,
+   in back-to-back videos, or within the last 3 videos of the same series. Exception: client sizzle and CapCut-style
+   recaps keep the hard cut as primary seam (`references/rotation-log.md`). Check the plan with `rotation_log.py check`,
    and after the render record it with `rotation_log.py record`. Catalogs: `references/music.md`,
    `references/transitions.md`, `references/motion-design.md` (Modern Effects Library); log spec: `references/rotation-log.md`.
 

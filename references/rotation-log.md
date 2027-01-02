@@ -12,6 +12,7 @@ Marc's direction (2026-12-22): music and transitions must stay modern and stop r
 - Avoid repeating the same **layout / motion archetype**, **SFX layer** or **color palette** in the same windows (warning, not a hard fail, unless the series brief demands variety there too).
 - A brand mandate (one locked track, one locked look) wins, but then vary arrangement, tempo band, seam direction and kit accents, and write the reason on the storyboard.
 - Locked format standards stay locked: the CGAI SOUNDWORKS studio deck and its 3 s end card, Signal Shorts anchors and music-clip anchors keep their required elements. Rotate what those standards leave open (motion, transitions, crop, bed, kit accents).
+- Client sizzle (`client-sizzle.md`) and the CapCut-style recap (`capcut-style.md`) are locked to the hard cut as primary seam, so `hard-cut-beat` may repeat there. `check` still reports it as a FAIL: confirm the transition family is the only FAIL, write the format as the reason on the storyboard, and record with `--force`. Music, track and effect kit still rotate.
 
 ## Log file
 
